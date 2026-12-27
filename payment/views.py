@@ -1,253 +1,274 @@
-import json
-import logging
+import csv
+from decimal import Decimal, InvalidOperation
+from functools import wraps
 
-from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
+from django.core.paginator import Paginator
+from django.db.models import Count, Q, Sum
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
-from django.views.decorators.csrf import csrf_exempt
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from homepage.models import Payment, SiteSettings
+from homepage.models import Booking, Payment, Refund
 
-from .gateways import GatewayError
-from .models import BankAccount
-from .services import (
-    callback_token_valid, detect_network, gateway_status, manual_instructions,
-    notify_finance_team, payment_target, start_mobile_payment, sync_payment_status,
-)
-
-logger = logging.getLogger(__name__)
-
-STAFF_ROLES = ("super_admin", "admin", "manager", "accountant", "sales_agent")
-MAX_RECEIPT_BYTES = 5 * 1024 * 1024
-MAX_PUSH_ATTEMPTS = 5          # per payment per 15 minutes
+from . import services
+from .models import FinanceReceipt
+from .services import PaymentError
 
 
-def _get_payment_for_user(request, pk):
+def base_url(request):
+    return request.build_absolute_uri("/").rstrip("/")
+
+
+def is_finance(user):
+    return user.role in services.FINANCE_ROLES
+
+
+def finance_required(view):
+    @login_required
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not is_finance(request.user):
+            messages.error(request, "You don't have permission to access that page.")
+            return redirect("homepage:index")
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+def after_verified(payment, officer, request):
+    """Invoice and WhatsApp message. Runs after the money is safely recorded.
+
+    Returns whether the WhatsApp message went out."""
+    from homepage.twilio_whatsapp import twilio_whatsapp_service
+    from homepage.views import _ensure_invoice_for_payment
+
+    payment.refresh_from_db()
+    if payment.refunds.exists():
+        return True
+    _ensure_invoice_for_payment(payment, officer, request=request)
+    return twilio_whatsapp_service.send_payment_confirmation(payment, request=request)
+
+
+# --- Customer ----------------------------------------------------------------------------------
+
+def _mine(request, pk):
+    """The private payment link works without signing in, and always for a guest's payment.
+
+    A signed-in customer gets 404 for another customer's payment, as if it did not exist."""
     payment = get_object_or_404(
-        Payment.objects.select_related("customer", "booking__car", "schedule__car", "bank_account"),
-        pk=pk,
-    )
-    user = request.user
-    if payment.customer_id != user.id and getattr(user, "role", "") not in STAFF_ROLES:
-        raise Http404  # don't reveal that the payment exists
+        Payment.objects.select_related("booking__car", "schedule__car", "customer"), pk=pk)
+    if request.user.is_authenticated and not payment.customer.is_guest and payment.customer != request.user:
+        raise Http404
     return payment
 
 
-def _status_payload(payment):
-    kind, obj, _car = payment_target(payment)
-    detail_url = ""
-    if kind == "booking":
-        detail_url = reverse("homepage:booking_detail", args=[obj.pk])
-    elif kind == "schedule":
-        detail_url = reverse("homepage:schedule_detail", args=[obj.pk])
-    return {
-        "status": payment.status,
-        "provider_status": payment.provider_status,
-        "paid": payment.status == "success",
-        "failed": payment.provider_status == "failed",
-        "message": payment.failure_reason,
-        "detail_url": detail_url,
-    }
+def _my_booking(request, pk):
+    booking = get_object_or_404(Booking.objects.select_related("customer"), pk=pk)
+    if not booking.customer.is_guest and booking.customer != request.user:
+        raise Http404
+    return booking
 
 
-class ProofForm(forms.Form):
-    METHOD_CHOICES = [
-        ("mtn_momo", "MTN MoMo"),
-        ("airtel_money", "Airtel Money"),
-        ("bank_transfer", "Bank transfer"),
-        ("cash", "Cash"),
-    ]
-    method = forms.ChoiceField(choices=METHOD_CHOICES)
-    transaction_id = forms.CharField(max_length=100, required=False)
-    payer_name = forms.CharField(max_length=150, required=False)
-    bank_account = forms.ModelChoiceField(queryset=BankAccount.objects.filter(is_active=True), required=False)
-    receipt = forms.ImageField(required=False)
-
-    def clean_transaction_id(self):
-        value = (self.cleaned_data.get("transaction_id") or "").strip()
-        if value and not value.replace("-", "").replace(".", "").replace(" ", "").isalnum():
-            raise forms.ValidationError("Transaction ID may contain letters, digits and dashes only.")
-        return value.upper()
-
-    def clean_receipt(self):
-        f = self.cleaned_data.get("receipt")
-        if f and f.size > MAX_RECEIPT_BYTES:
-            raise forms.ValidationError("Receipt image must be 5 MB or smaller.")
-        return f
-
-    def clean(self):
-        cd = super().clean()
-        method = cd.get("method")
-        if method in ("mtn_momo", "airtel_money", "bank_transfer"):
-            if not cd.get("transaction_id") and not cd.get("receipt"):
-                raise forms.ValidationError("Enter the transaction ID or upload a screenshot of the receipt.")
-        return cd
+def _booking_page(booking):
+    """Guests have no booking page, so they return to their payment."""
+    if booking.customer.is_guest:
+        return redirect("payment:pay", pk=booking.payments.order_by("-created_at").first().pk)
+    return redirect("homepage:booking_detail", pk=booking.pk)
 
 
-@login_required
-def checkout(request, pk):
-    payment = _get_payment_for_user(request, pk)
-    kind, obj, car = payment_target(payment)
-    site = SiteSettings.objects.first()
-    cover = None
-    if car is not None:
-        cover = car.photos.filter(is_cover=True).first() or car.photos.first()
-
-    banks = list(BankAccount.objects.filter(is_active=True))
-    if not banks and site and site.payment_account:
-        banks = [BankAccount(bank_name="Company account", account_name=site.payment_account_name or "On Call Driver",
-                             account_number=site.payment_account, brand_color="#1e5eff")]
-
-    phone_network = detect_network(payment.phone_number)
-    initial_method = payment.payment_method if payment.payment_method in ("mtn_momo", "airtel_money", "bank_transfer", "cash") else (phone_network or "mtn_momo")
-
-    context = {
+@require_GET
+def pay(request, pk):
+    if request.user.is_authenticated and is_finance(request.user) and not Payment.objects.filter(pk=pk, customer=request.user).exists():
+        return redirect("payment:desk_detail", pk=pk)
+    payment = _mine(request, pk)
+    wait = 0
+    if payment.stage == "sent":
+        wait = max(0, int((payment.submit_allowed_at - timezone.now()).total_seconds()) + 1)
+    return render(request, "payment/pay.html", {
         "payment": payment,
-        "kind": kind,
-        "target": obj,
-        "car": car,
-        "cover_url": cover.photo.url if cover and cover.photo else "",
-        "banks": banks,
-        "live": gateway_status(),
-        "manual": manual_instructions(payment, site),
-        "initial_method": initial_method,
-        "phone_local": ("0" + payment.phone_number[4:]) if payment.phone_number.startswith("+250") else payment.phone_number,
-        "status_url": reverse("payment:status", args=[payment.pk]),
-        "start_url": reverse("payment:start", args=[payment.pk]),
-        "proof_url": reverse("payment:proof", args=[payment.pk]),
-        "detail_url": _status_payload(payment)["detail_url"],
-        "is_owner": payment.customer_id == request.user.id,
-    }
-    return render(request, "payment/checkout.html", context)
+        "guest": payment.customer.is_guest,
+        "look": services.pay_details(payment.payment_method, payment.amount),
+        "methods": [services.pay_details(m, payment.amount) for m in services.LOOK],
+        "closed_reason": services.closed_reason(payment) if payment.stage in ("to_pay", "failed") else "",
+        "refund": payment.refunds.first(),
+        "wait_seconds": wait,
+        "wait_minutes": services.wait_minutes(),
+    })
 
 
-@login_required
-@require_POST
-def start(request, pk):
-    payment = _get_payment_for_user(request, pk)
-    if payment.customer_id != request.user.id:
-        return JsonResponse({"ok": False, "error": "Only the customer can start this payment."}, status=403)
-
-    attempts_key = f"pay_attempts:{payment.pk}"
-    attempts = cache.get(attempts_key, 0)
-    if attempts >= MAX_PUSH_ATTEMPTS:
-        return JsonResponse({"ok": False, "error": "Too many attempts. Please wait 15 minutes or pay manually."}, status=429)
-    cache.set(attempts_key, attempts + 1, 15 * 60)
-
-    method = request.POST.get("method", "")
-    phone = request.POST.get("phone", "")
+def _step(request, pk, action):
+    """Run one customer step and return to the payment page."""
+    payment = _mine(request, pk)
     try:
-        result = start_mobile_payment(payment, method, phone)
-    except ValueError as exc:
-        return JsonResponse({"ok": False, "error": str(exc)}, status=400)
-    except GatewayError as exc:
-        return JsonResponse({"ok": False, "error": str(exc)}, status=502)
-    except Exception:
-        logger.exception("Payment start failed for %s", payment.payment_number)
-        return JsonResponse({"ok": False, "error": "The payment service is unavailable right now. Please pay manually below."}, status=502)
-    return JsonResponse({"ok": True, **result, **_status_payload(payment)})
+        payment = action(payment) or payment
+    except PaymentError as exc:
+        messages.error(request, str(exc))
+    return redirect("payment:pay", pk=payment.pk)
 
 
-@login_required
+@require_POST
+def change_method(request, pk):
+    return _step(request, pk, lambda p: services.change_method(p, request.POST.get("method", "")))
+
+
+@require_POST
+def sent(request, pk):
+    return _step(request, pk, lambda p: services.mark_sent(p, base_url(request)))
+
+
+@require_POST
+def submit(request, pk):
+    def action(payment):
+        payment = services.submit_transaction_id(
+            payment, request.POST.get("transaction_id", "")[:80], base_url(request))
+        if payment.status == "success":
+            after_verified(payment, payment.processed_by, request)
+        return payment
+    return _step(request, pk, action)
+
+
+@require_POST
+def retry(request, pk):
+    return _step(request, pk, services.retry_payment)
+
+
 @require_GET
 def status(request, pk):
-    payment = _get_payment_for_user(request, pk)
-    throttle_key = f"pay_status:{payment.pk}"
-    if payment.status != "success" and not cache.get(throttle_key):
-        cache.set(throttle_key, 1, 4)
-        payment = sync_payment_status(payment, request=request)
-        payment.refresh_from_db()
-    return JsonResponse(_status_payload(payment))
+    return JsonResponse({"stage": _mine(request, pk).stage})
 
 
-@login_required
 @require_POST
-def proof(request, pk):
-    payment = _get_payment_for_user(request, pk)
-    if payment.customer_id != request.user.id:
-        raise Http404
-    if payment.status == "success":
-        messages.info(request, "This payment is already confirmed.")
-        return redirect("payment:checkout", pk=payment.pk)
-
-    form = ProofForm(request.POST, request.FILES)
-    if not form.is_valid():
-        errors = " ".join(e for errs in form.errors.values() for e in errs)
-        messages.error(request, errors or "Please check the payment details.")
-        return redirect("payment:checkout", pk=payment.pk)
-
-    cd = form.cleaned_data
-    txn = cd["transaction_id"]
-    if txn and Payment.objects.exclude(pk=payment.pk).filter(transaction_id__iexact=txn).exists():
-        messages.error(request, "That transaction ID has already been used for another payment.")
-        return redirect("payment:checkout", pk=payment.pk)
-
-    payment.payment_method = cd["method"]
-    if txn:
-        payment.transaction_id = txn
-    if cd.get("receipt"):
-        payment.receipt_image = cd["receipt"]
-    payment.payer_name = cd.get("payer_name") or payment.payer_name
-    payment.bank_account = cd.get("bank_account") if cd["method"] == "bank_transfer" else None
-    payment.provider_status = "awaiting_verification"
-    payment.failure_reason = ""
-    payment.save()
-
-    notify_finance_team(
-        payment,
-        title=f"Verify payment {payment.payment_number}",
-        message=f"{payment.customer.full_name} submitted {payment.get_payment_method_display()} proof "
-                f"for {int(payment.amount):,} RWF (ref {payment.reference_code}{', txn ' + txn if txn else ''}).",
-        link=request.build_absolute_uri(reverse("homepage:dashboard")),
-    )
-    messages.success(request, "Thanks! Your payment proof was submitted. Our finance team will verify it shortly.")
-    return redirect("payment:checkout", pk=payment.pk)
-
-
-def _find_payment_by_reference(*refs):
-    for ref in refs:
-        if ref:
-            payment = Payment.objects.filter(provider_reference=str(ref)).first()
-            if payment:
-                return payment
-    return None
-
-
-@csrf_exempt
-@require_POST
-def mtn_callback(request, token):
-    """MTN posts here when a request-to-pay completes. We re-query MTN rather than trust the body."""
-    if not callback_token_valid(token):
-        return HttpResponse(status=403)
+def balance(request, pk):
+    booking = _my_booking(request, pk)
     try:
-        body = json.loads(request.body or b"{}")
-    except ValueError:
-        body = {}
-    payment = _find_payment_by_reference(body.get("referenceId"), request.headers.get("X-Reference-Id"))
-    if payment is None:
-        payment = Payment.objects.filter(payment_number=body.get("externalId", "")).first()
-    if payment is not None:
-        sync_payment_status(payment)
-    return HttpResponse(status=200)
+        return redirect("payment:pay", pk=services.start_balance_payment(booking).pk)
+    except PaymentError as exc:
+        messages.error(request, str(exc))
+        return _booking_page(booking)
 
 
-@csrf_exempt
 @require_POST
-def airtel_callback(request, token):
-    """Airtel posts here when a collection completes. We re-query Airtel rather than trust the body."""
-    if not callback_token_valid(token):
-        return HttpResponse(status=403)
+def cancel_booking(request, pk):
+    booking = _my_booking(request, pk)
     try:
-        body = json.loads(request.body or b"{}")
-    except ValueError:
-        body = {}
-    txn = body.get("transaction") or {}
-    payment = _find_payment_by_reference(txn.get("id"))
-    if payment is not None:
-        sync_payment_status(payment)
-    return HttpResponse(status=200)
+        services.cancel_booking(booking)
+        messages.success(request, f"Booking {booking.booking_number} was cancelled.")
+    except PaymentError as exc:
+        messages.error(request, str(exc))
+    return _booking_page(booking)
+
+
+# --- Finance -----------------------------------------------------------------------------------
+
+STAGES = [("", "All"), ("checking", "To verify"), ("sent", "Money sent"), ("to_pay", "Not paid yet"),
+          ("success", "Verified"), ("failed", "Rejected"), ("refunded", "Refunded")]
+
+
+def _record(request):
+    """Handle the 'money received' form. Returns the matched payment, if any."""
+    try:
+        amount = Decimal(request.POST.get("amount", "").replace(",", "").strip())
+        if not amount.is_finite() or not 1 <= amount < Decimal(10) ** 13:
+            raise InvalidOperation
+    except InvalidOperation:
+        messages.error(request, "Enter the amount you received in RWF.")
+        return None
+    try:
+        receipt = services.record_receipt(
+            request.user, request.POST.get("method", ""), request.POST.get("transaction_id", "")[:80], amount,
+            request.POST.get("note", "").strip()[:160], request.META.get("REMOTE_ADDR"), base_url(request))
+    except PaymentError as exc:
+        messages.error(request, str(exc))
+        return None
+    if receipt.payment is None:
+        waiting = Payment.objects.filter(
+            payment_method=receipt.method, transaction_id=receipt.transaction_id, status="pending").first()
+        if waiting:
+            messages.warning(request, f"Saved, but {receipt.amount:,.0f} RWF is less than the {waiting.amount:,.0f} "
+                                      f"RWF due for {waiting.payment_number}. It is not verified.")
+        else:
+            messages.info(request, "Saved. No customer has entered this ID yet. It is matched by itself when they do.")
+        return None
+    payment = receipt.payment
+    if not after_verified(payment, request.user, request):
+        messages.warning(request, "The WhatsApp confirmation could not be sent. Please check the Twilio settings.")
+    if payment.refunds.exists():
+        messages.warning(request, f"{payment.payment_number} matched, but there is nothing left to pay for. "
+                                  "A refund is due.")
+    else:
+        messages.success(request, f"Matched. Payment {payment.payment_number} is verified.")
+    return payment
+
+
+@finance_required
+def desk(request):
+    if request.method == "POST":
+        payment = _record(request)
+        return redirect("payment:desk_detail", pk=payment.pk) if payment else redirect("payment:desk")
+    stage, text = request.GET.get("stage", ""), request.GET.get("q", "").strip()
+    page = Paginator(services.search_payments(stage, text), 15).get_page(request.GET.get("page"))
+    totals = Payment.objects.aggregate(
+        checking=Count("id", filter=Q(status="pending") & ~Q(transaction_id="")),
+        sent=Count("id", filter=Q(status="pending", transaction_id="", sent_at__isnull=False)),
+        verified=Sum("amount", filter=Q(status="success")))
+    unmatched = FinanceReceipt.objects.filter(payment=None).select_related("entered_by")
+    return render(request, "payment/desk.html", {
+        "page": page, "stages": STAGES, "stage": stage, "q": text, "totals": totals,
+        "receipt_methods": FinanceReceipt.METHOD_CHOICES,
+        "unmatched": unmatched[:20], "unmatched_count": unmatched.count(),
+        "refunds": Refund.objects.filter(status="pending").select_related("payment__customer"),
+    })
+
+
+@finance_required
+def desk_detail(request, pk):
+    payment = get_object_or_404(
+        Payment.objects.select_related("customer", "booking__car", "schedule__car", "processed_by"), pk=pk)
+    if request.method == "POST":
+        _record(request)
+        return redirect("payment:desk_detail", pk=pk)
+    return render(request, "payment/desk_detail.html", {
+        "payment": payment, "events": payment.events.all(),
+        "receipt": FinanceReceipt.objects.filter(payment=payment).select_related("entered_by").first(),
+        "refund": payment.refunds.filter(status="pending").first(),
+        "look": services.pay_details(payment.payment_method, payment.amount),
+    })
+
+
+@finance_required
+@require_POST
+def reject(request, pk):
+    payment = get_object_or_404(Payment, pk=pk)
+    try:
+        services.reject_payment(payment, request.user, request.POST.get("reason", ""),
+                                request.META.get("REMOTE_ADDR"), base_url(request))
+        messages.success(request, f"Payment {payment.payment_number} was rejected and the customer was told why.")
+    except PaymentError as exc:
+        messages.error(request, str(exc))
+    return redirect("payment:desk_detail", pk=pk)
+
+
+def _cell(value):
+    """Names are typed by customers: stop a spreadsheet from running them as formulas."""
+    text = str(value)
+    return f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+@finance_required
+@require_GET
+def export_csv(request):
+    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="payments-{timezone.localdate()}.csv"'
+    out = csv.writer(response)
+    out.writerow(["Payment", "Customer", "Phone", "Purpose", "Method", "Amount RWF", "Status", "Transaction ID",
+                  "Created", "Paid", "Processed by"])
+    rows = services.search_payments(request.GET.get("stage", ""), request.GET.get("q", "").strip())
+    for p in rows:
+        out.writerow([_cell(v) for v in (
+            p.payment_number, p.customer.full_name, p.customer.phone, p.get_purpose_display(),
+            p.get_payment_method_display(), int(p.amount), p.stage_label, p.transaction_id,
+            f"{p.created_at:%Y-%m-%d %H:%M}", f"{p.paid_at:%Y-%m-%d %H:%M}" if p.paid_at else "",
+            p.processed_by.full_name if p.processed_by else "")])
+    return response

@@ -1,0 +1,9 @@
+{% load humanize %}<div class="wallet-head">
+  <div class="wallet-bar"><i class="fas {{ look.icon }}" aria-hidden="true"></i>{{ look.name }}<span>for {{ site_name }}</span></div>
+  <div>Amount to send</div>
+  <div class="wallet-amount">{{ payment.amount|floatformat:0|intcomma }} RWF</div>
+</div>
+<div class="wallet-body">
+<ol class="wallet-steps" aria-label="Payment steps">
+  <li class="on">1. Send</li><li class="{% if payment.sent_at %}on{% endif %}">2. Wait</li><li class="{% if payment.sent_at and not wait_seconds %}on{% endif %}">3. Confirm</li>
+</ol>

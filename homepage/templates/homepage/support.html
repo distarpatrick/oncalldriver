@@ -1,0 +1,27 @@
+{% extends "homepage/base.html" %}
+{% block title %}Support | {{ site_name }}{% endblock %}
+{% block extra_css %}{% include "payment/_style.html" %}{% endblock %}
+{% block content %}
+<main class="detail-shell narrow">
+  {% include "payment/_messages.html" %}
+  <section class="card">
+    <h1>Support</h1>
+    <p class="muted">Tell us what you need help with. Our team answers on this page.</p>
+    <form method="post">{% csrf_token %}
+      <div class="field"><label for="subject">Subject</label><input id="subject" name="subject" maxlength="255" required></div>
+      <div class="field"><label for="priority">Priority</label><select id="priority" name="priority">{% for key, label in priorities %}<option value="{{ key }}"{% if key == "medium" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="message">Message</label><textarea id="message" name="message" rows="4" minlength="10" required></textarea></div>
+      <button class="btn-link btn-primary">Send ticket</button>
+    </form>
+  </section>
+  <section class="card" style="margin-top:14px"><h2 class="section-title">My tickets</h2>
+    <div class="payment-list">{% for t in page %}<article class="payment-item">
+      <div class="payment-head"><strong>{{ t.ticket_number }}: {{ t.subject }}</strong><span class="tag">{{ t.get_status_display }}</span></div>
+      <div class="notes">{{ t.message }}</div><div class="muted">{{ t.created_at|date:"d M Y, H:i" }}</div>
+      {% for r in t.replies.all %}<div class="note" style="margin:10px 0 0"><strong>{% if r.replied_by_id == request.user.id %}You{% else %}{{ r.replied_by.full_name }}, support{% endif %}</strong><div class="notes">{{ r.message }}</div></div>{% endfor %}
+      <form method="post" action="{% url 'homepage:support_reply' t.pk %}" style="margin-top:12px">{% csrf_token %}<div class="field"><label for="r{{ t.pk }}">Reply</label><textarea id="r{{ t.pk }}" name="message" rows="2" required></textarea></div><button class="btn-link btn-secondary">Send reply</button></form>
+    </article>{% empty %}<p class="empty">You have no tickets yet.</p>{% endfor %}</div>
+    {% if page.has_other_pages %}<div class="actions" style="align-items:center">{% if page.has_previous %}<a class="btn-link btn-secondary" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}<span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn-link btn-secondary" href="?page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% endif %}
+  </section>
+</main>
+{% endblock %}

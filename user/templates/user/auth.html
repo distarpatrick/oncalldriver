@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-  <head>
+  <head>{% load static %}
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{ site_name }} | Sign in</title>
@@ -8,10 +8,7 @@
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞🚗</text></svg>"
     />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
-    />
+    <link rel="stylesheet" href="{% static 'vendor/fa/css/all.min.css' %}">
     <style>
       :root {
         --ink: #14213d;
@@ -22,7 +19,7 @@
         --accent: #0f766e;
         --accent-dark: #115e59;
         --accent-light: #14b8a6;
-        --gold: #d97706;
+        --gold: #7a5d28;
         --gold-dark: #b45309;
         --danger: #b42318;
         --success: #079455;
@@ -65,7 +62,7 @@
           linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
         display: grid;
         place-items: center;
-        padding: 24px;
+        padding: 19px;
       }
 
       a {
@@ -112,7 +109,7 @@
       .brand-panel {
         position: relative;
         min-width: 0;
-        padding: 42px;
+        padding: 23px;
         color: #fff;
         background:
           linear-gradient(
@@ -120,7 +117,7 @@
             rgba(20, 33, 61, 0.92),
             rgba(15, 118, 110, 0.88)
           ),
-          url("https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1400&q=82")
+          url({% static "images/login.jpg" %})
             center/cover;
         display: flex;
         flex-direction: column;
@@ -237,7 +234,7 @@
       /* ── Right Panel ── */
       .form-panel {
         min-width: 0;
-        padding: 42px 38px;
+        padding: 23px 38px;
         display: flex;
         flex-direction: column;
         background: var(--panel);
@@ -259,7 +256,7 @@
       }
       .auth-card > p {
         color: var(--muted);
-        margin: 0 0 28px;
+        margin: 0 0 18px;
         line-height: 1.5;
         font-size: 0.95rem;
       }
@@ -269,7 +266,7 @@
       .form-errors {
         list-style: none;
         padding: 0;
-        margin: 0 0 20px;
+        margin: 0 0 16px;
       }
       .messages li {
         border-left: 4px solid var(--accent);
@@ -396,7 +393,7 @@
         font-weight: 700;
         font-size: 1rem;
         cursor: pointer;
-        margin-top: 24px;
+        margin-top: 19px;
         transition: var(--transition);
         display: flex;
         align-items: center;
@@ -422,7 +419,7 @@
 
       /* ── Switch row ── */
       .switch-row {
-        margin-top: 28px;
+        margin-top: 18px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -464,10 +461,10 @@
         }
         .brand-panel {
           min-height: 280px;
-          padding: 28px;
+          padding: 18px;
         }
         .form-panel {
-          padding: 28px 24px;
+          padding: 18px 24px;
         }
       }
       @media (max-width: 600px) {

@@ -1,0 +1,128 @@
+{% extends "homepage/base.html" %}
+{% load humanize %}
+{% block title %}Payment {{ payment.payment_number }} | {{ site_name }}{% endblock %}
+{% block extra_css %}{% include "payment/_style.html" %}{% endblock %}
+{% block content %}
+<main class="detail-shell narrow">
+  {% include "payment/_messages.html" %}
+  <section class="card">
+    <div class="eyebrow">{{ payment.get_purpose_display }}</div>
+    <h1>{{ payment.payment_number }}</h1>
+    <div class="subline">
+      {% if payment.booking %}{{ payment.booking.booking_number }} · {{ payment.booking.car.year }} {{ payment.booking.car.title }}
+      {% elif payment.schedule %}{{ payment.schedule.schedule_number }} · {{ payment.schedule.car.title }}, {{ payment.schedule.visit_date|date:"d M Y" }}{% endif %}
+    </div>
+    <div class="pill {{ payment.stage }}">{{ payment.stage_label }}</div>
+    <p class="muted" style="margin:18px 0 0">Amount</p>
+    <div class="summary-value">{{ payment.amount|floatformat:0|intcomma }} RWF</div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+  {% if payment.stage == "success" %}
+    {% if refund %}
+    <div class="note warning"><strong>A refund is due.</strong> {{ refund.reason }} We will contact you.</div>
+    {% else %}
+    <div class="note success"><strong>Payment verified.</strong> We received your {{ payment.amount|floatformat:0|intcomma }} RWF by {{ look.name }}. Thank you.</div>
+    {% endif %}
+    {% if payment.invoice %}<a class="btn-link btn-primary btn-wide" href="{% url 'homepage:download_invoice' payment.invoice.pk %}">Download invoice</a>{% endif %}
+
+  {% elif payment.stage == "refunded" %}
+    <div class="note">This payment was refunded.</div>
+
+  {% elif payment.stage == "failed" %}
+    <div class="note error"><strong>Payment not verified.</strong> {{ payment.failure_reason }}</div>
+    {% if closed_reason %}<p>{{ closed_reason }}</p>{% else %}
+    <form method="post" action="{% url 'payment:retry' payment.pk %}">{% csrf_token %}<button class="btn-link btn-primary btn-wide">Try again</button></form>
+    {% endif %}
+
+  {% elif closed_reason %}
+    <div class="note warning"><strong>Please do not send money.</strong> {{ closed_reason }}</div>
+
+  {% elif payment.stage == "to_pay" %}
+    <h2 class="section-title">Choose how to pay</h2>
+    <form method="post" action="{% url 'payment:method' payment.pk %}" class="methods">{% csrf_token %}
+      {% for m in methods %}
+      <button class="method {{ m.key }} {% if m.key == look.key %}on{% endif %}" name="method" value="{{ m.key }}" aria-pressed="{% if m.key == look.key %}true{% else %}false{% endif %}" {% if not m.available %}disabled{% endif %}>
+        <i class="fas {{ m.icon }}" aria-hidden="true"></i>{{ m.name }}<small>{% if not m.available %}Not available yet{% elif m.key == look.key %}Selected{% else %}Select{% endif %}</small>
+      </button>
+      {% endfor %}
+    </form>
+    {% if look.key == "cash" %}
+    <div class="note">Bring {{ payment.amount|floatformat:0|intcomma }} RWF to our office{% if site.address %}, {{ site.address }}{% endif %}. Our staff confirm it there, and your invoice appears here.</div>
+    {% elif not look.available %}
+    <div class="note warning">{{ look.name }} is not available yet. Please choose another method.</div>
+    {% else %}
+    <div class="wallet {{ look.key }}">{% include "payment/_wallet_head.html" %}
+      <div class="wallet-row"><span>Pay to</span><strong>{{ look.account_name }}</strong></div>
+      <div class="wallet-row"><div><span>{{ look.code_label }}</span><br><strong class="big" id="payCode">{{ look.code }}</strong></div>
+        <button type="button" class="btn-link btn-copy" id="copyCode">Copy</button></div>
+      <div class="wallet-row"><span>Reference</span><strong>{{ payment.payment_number }}</strong></div>
+      {% if look.ussd %}<p>Dial <a class="link" href="tel:{{ look.ussd_link }}">{{ look.ussd }}</a> or use the MoMo app.</p>
+      {% elif look.key == "airtel_money" %}<p>Use the Airtel Money app or menu on your phone.</p>
+      {% else %}<p>Use your bank app or a bank branch.</p>{% endif %}
+      <p class="muted">Keep the {% if look.key == "bank_transfer" %}bank slip{% else %}SMS{% endif %}. It has the transaction ID you will enter here.</p>
+      <form method="post" action="{% url 'payment:sent' payment.pk %}">{% csrf_token %}<button class="btn-link btn-brand btn-wide">I have sent the money</button></form>
+    </div></div>
+    {% endif %}
+
+  {% elif payment.stage == "sent" and wait_seconds %}
+    <div class="wallet {{ look.key }}">{% include "payment/_wallet_head.html" %}
+    <div class="center">
+      <div class="timer" id="timer" role="timer" data-seconds="{{ wait_seconds }}">--:--</div>
+      <p><strong>Please wait a moment</strong></p>
+      <p class="muted">Our finance staff are checking that the money arrived. When the timer ends you can enter your transaction ID here.</p>
+    </div>
+    </div></div>
+
+  {% else %}
+    <div class="wallet {{ look.key }}">{% include "payment/_wallet_head.html" %}
+    {% if payment.stage == "checking" %}
+    <div class="note"><strong>Waiting for our finance staff.</strong> They compare your transaction ID with the money they received. This page updates by itself, so you can also leave and come back.</div>
+    <p>Your transaction ID: <strong style="overflow-wrap:anywhere">{{ payment.transaction_id }}</strong></p>
+    <details><summary class="link" style="cursor:pointer;margin-bottom:14px">I typed it wrong</summary>
+    {% endif %}
+    <form method="post" action="{% url 'payment:submit' payment.pk %}">{% csrf_token %}
+      <div class="field"><label for="txid">{{ look.name }} transaction ID</label>
+        <input id="txid" name="transaction_id" required maxlength="80" autocomplete="off" placeholder="{{ look.example }}" aria-describedby="txhint">
+        <small id="txhint">{{ look.hint }}</small></div>
+      <button class="btn-link btn-brand btn-wide">Send transaction ID</button>
+    </form>
+    {% if payment.stage == "checking" %}</details>{% endif %}
+    </div></div>
+  {% endif %}
+    <div class="actions">
+      {% if guest %}
+      {% if payment.booking.status == "confirmed" and payment.booking.remaining_balance > 0 and payment.stage == "success" %}<form method="post" action="{% url 'payment:balance' payment.booking.pk %}">{% csrf_token %}<button class="btn-link btn-primary">Pay the remaining {{ payment.booking.remaining_balance|floatformat:0|intcomma }} RWF</button></form>{% endif %}
+      <button type="button" class="btn-link btn-secondary" id="copyLink">Copy the link to this page</button>
+      {% if payment.booking.status == "pending" and payment.stage == "to_pay" %}<form method="post" action="{% url 'payment:cancel_booking' payment.booking.pk %}">{% csrf_token %}<button class="btn-link btn-secondary">Cancel booking</button></form>{% endif %}
+      {% elif payment.customer_id == request.user.id %}
+      {% if payment.booking %}<a class="btn-link btn-secondary" href="{% url 'homepage:booking_detail' payment.booking.pk %}">Back to booking</a>
+      {% elif payment.schedule %}<a class="btn-link btn-secondary" href="{% url 'homepage:schedule_detail' payment.schedule.pk %}">Back to visit</a>{% endif %}
+      {% endif %}
+    </div>
+    {% if guest %}<p class="muted">You are paying without an account. Keep the link to this page private: it is how you come back to see your payment and invoice.</p>{% endif %}
+  </section>
+  <p class="muted" style="font-size:.86rem;margin-top:18px">Payments are checked by our staff, not by MTN, Airtel or a bank. This site is not connected to your account and never asks for your PIN.</p>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const copyBtn = document.getElementById('copyCode');
+  copyBtn?.addEventListener('click', () => navigator.clipboard.writeText(document.getElementById('payCode').textContent.trim()).then(() => { copyBtn.textContent = 'Copied'; }).catch(() => {}));
+  const copyLink = document.getElementById('copyLink');
+  copyLink?.addEventListener('click', () => navigator.clipboard.writeText(location.href).then(() => { copyLink.textContent = 'Link copied'; }).catch(() => {}));
+  const timer = document.getElementById('timer');
+  if (timer) {
+    const end = Date.now() + Number(timer.dataset.seconds) * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      timer.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+      if (left) setTimeout(tick, 500); else location.reload();
+    };
+    tick();
+  }
+  {% if payment.stage == "checking" %}
+  setInterval(() => fetch("{% url 'payment:status' payment.pk %}").then(r => r.json()).then(d => { if (d.stage !== 'checking') location.reload(); }).catch(() => {}), 8000);
+  {% endif %}
+</script>
+{% endblock %}

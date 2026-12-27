@@ -1,5 +1,4 @@
 {% extends "homepage/base.html" %}
-{% block global_messages %}{% endblock %}
 
 {% block title %}{{ site_name }} | Upload Car{% endblock %}
 
@@ -7,14 +6,14 @@
     <style>
         :root {
             --ink: #14213d;
-            --muted: #64748b;
+            --muted: #556276;
             --line: #d9e2ec;
             --soft: #f5f7fb;
             --panel: #ffffff;
             --accent: #0f766e;
             --accent-dark: #115e59;
             --danger: #b42318;
-            --gold: #b7791f;
+            --gold: #C6A15B;
         }
 
         * { box-sizing: border-box; }
@@ -102,15 +101,15 @@
 
         main {
             width: min(1220px, calc(100% - 32px));
-            margin: 32px auto 56px;
+            margin: 96px auto 31px;
         }
 
         .hero {
             display: flex;
             justify-content: space-between;
-            gap: 22px;
+            gap: 18px;
             align-items: flex-end;
-            margin-bottom: 24px;
+            margin-bottom: 19px;
         }
 
         .hero h1 {
@@ -139,7 +138,7 @@
         .layout {
             display: grid;
             grid-template-columns: minmax(0, 1fr) 330px;
-            gap: 24px;
+            gap: 19px;
             align-items: start;
         }
 
@@ -147,8 +146,8 @@
             background: var(--panel);
             border: 1px solid var(--line);
             border-radius: 8px;
-            padding: 24px;
-            margin-bottom: 20px;
+            padding: 19px;
+            margin-bottom: 16px;
         }
 
         .stepper {
@@ -183,7 +182,7 @@
             font-size: 1.3rem;
         }
 
-        .panel > p { margin: 0 0 22px; }
+        .panel > p { margin: 0 0 18px; }
 
         .field-grid {
             display: grid;
@@ -295,7 +294,7 @@
             display: flex;
             justify-content: space-between;
             gap: 12px;
-            margin-top: 22px;
+            margin-top: 18px;
         }
 
         .step-button {
@@ -377,7 +376,7 @@
         .empty {
             border: 1px dashed var(--line);
             border-radius: 8px;
-            padding: 24px;
+            padding: 19px;
             text-align: center;
             color: var(--muted);
         }

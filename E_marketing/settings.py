@@ -51,6 +51,7 @@ ADMIN_URL = env("DJANGO_ADMIN_URL", "admin/").strip("/") + "/"
 
 # ─── Applications ────────────────────────────────────────────────────────────
 INSTALLED_APPS = [
+    "homepage",  # before admin, so the site's own password reset pages are used
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -58,7 +59,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'whitenoise.runserver_nostatic',
     'django.contrib.staticfiles',
-    "homepage",
+    'django.contrib.humanize',
     "user",
     "booking",
     "payment",
@@ -108,6 +109,9 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+if DATABASES['default']['ENGINE'].endswith('sqlite3'):
+    # Take the write lock at the start, so two people cannot verify one payment at the same time
+    DATABASES['default']['OPTIONS'] = {'transaction_mode': 'IMMEDIATE', 'timeout': 20}
 
 CACHES = {
     "default": {
@@ -189,8 +193,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # ─── Email ───────────────────────────────────────────────────────────────────
-EMAIL_BACKEND = env("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+# Without EMAIL_HOST, messages are printed in the server log and not sent.
 EMAIL_HOST = env("EMAIL_HOST")
+EMAIL_BACKEND = env("DJANGO_EMAIL_BACKEND") or (
+    f"django.core.mail.backends.{'smtp' if EMAIL_HOST else 'console'}.EmailBackend")
 EMAIL_PORT = int(env("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = env("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
@@ -198,31 +204,8 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "On Call Driver <no-reply@oncalldriver.rw>")
 
 
-# ─── Payments (MTN MoMo, Airtel Money, bank transfer) ────────────────────────
-# Leave the keys empty to run in "manual" mode: customers pay with the
-# MoMoPay code / USSD or bank transfer and upload proof for staff to verify.
+# Public website address, used for links and WhatsApp images.
 SITE_BASE_URL = env("SITE_BASE_URL", f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "").rstrip("/")
-PAYMENT_CALLBACK_TOKEN = env("PAYMENT_CALLBACK_TOKEN")
-
-PAYMENTS = {
-    "MTN": {
-        "BASE_URL": env("MTN_MOMO_BASE_URL", "https://sandbox.momodeveloper.mtn.com"),
-        "SUBSCRIPTION_KEY": env("MTN_MOMO_SUBSCRIPTION_KEY"),
-        "API_USER": env("MTN_MOMO_API_USER"),
-        "API_KEY": env("MTN_MOMO_API_KEY"),
-        "ENVIRONMENT": env("MTN_MOMO_ENVIRONMENT", "sandbox"),   # "mtnrwanda" in production
-        "CURRENCY": env("MTN_MOMO_CURRENCY", "RWF"),             # sandbox only accepts "EUR"
-        "CALLBACK_URL": (f"{SITE_BASE_URL}/pay/callback/mtn/{PAYMENT_CALLBACK_TOKEN}/"
-                         if SITE_BASE_URL and PAYMENT_CALLBACK_TOKEN else ""),
-    },
-    "AIRTEL": {
-        "BASE_URL": env("AIRTEL_BASE_URL", "https://openapiuat.airtel.africa"),
-        "CLIENT_ID": env("AIRTEL_CLIENT_ID"),
-        "CLIENT_SECRET": env("AIRTEL_CLIENT_SECRET"),
-        "COUNTRY": env("AIRTEL_COUNTRY", "RW"),
-        "CURRENCY": env("AIRTEL_CURRENCY", "RWF"),
-    },
-}
 
 
 # ─── WhatsApp / Twilio ───────────────────────────────────────────────────────

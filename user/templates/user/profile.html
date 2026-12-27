@@ -1,4 +1,5 @@
 {% extends "homepage/base.html" %}
+{% load humanize %}
 {% block title %}{{ site_name }} | My Profile{% endblock %}
 
 {% block extra_css %}
@@ -8,15 +9,15 @@
     --white: #ffffff;
     --border: #e4e8ef;
     --text: #111827;
-    --muted: #6b7280;
-    --dim: #9ca3af;
-    --accent: #e8c84a;
-    --accent-dark: #b89a2a;
+    --muted: #575f6d;
+    --dim: #5f6775;
+    --accent: #C6A15B;
+    --accent-dark: #7a5d28;
     --green: #10b981;
-    --red: #ef4444;
+    --red: #c92a2a;
     --blue: #3b82f6;
     --orange: #f97316;
-    --teal: #0d9488;
+    --teal: #0f766e;
     --purple: #8b5cf6;
     --radius: 14px;
     --radius-sm: 10px;
@@ -29,13 +30,13 @@
   a { color: inherit; text-decoration: none; }
 
   /* ── Layout ── */
-  .pp { padding: 100px 20px 60px; }
+  .pp { padding: 84px 20px 27px; }
   .pp-grid {
     max-width: 1260px;
     margin: 0 auto;
     display: grid;
     grid-template-columns: 300px 1fr;
-    gap: 24px;
+    gap: 19px;
     align-items: start;
   }
 
@@ -52,7 +53,7 @@
     border-radius: var(--radius);
     box-shadow: var(--shadow);
   }
-  .id-card { padding: 28px 24px; text-align: center; }
+  .id-card { padding: 18px 24px; text-align: center; }
   .avatar-wrap {
     position: relative;
     display: inline-block;
@@ -66,7 +67,7 @@
     font-family: 'Bebas Neue', sans-serif;
     font-size: 42px;
     color: #fff;
-    background: linear-gradient(135deg, var(--teal), var(--orange));
+    background: #0b6e6e;
     overflow: hidden;
     border: 3px solid var(--white);
     box-shadow: 0 0 0 3px var(--accent);
@@ -94,7 +95,7 @@
     font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
     font-family: 'DM Mono', monospace;
   }
-  .role-super_admin, .role-admin { background: #fef3c7; color: #92400e; }
+  .role-super_admin, .role-admin { background: #f3e9d6; color: #92400e; }
   .role-manager { background: #dbeafe; color: #1e40af; }
   .role-sales_agent { background: #d1fae5; color: #065f46; }
   .role-marketer { background: #ede9fe; color: #5b21b6; }
@@ -120,7 +121,7 @@
     border-left: 3px solid transparent;
   }
   .nav-item a:hover, .nav-item a.active {
-    background: #fefce8;
+    background: #f8f2e6;
     color: var(--text);
     border-left-color: var(--accent);
   }
@@ -134,12 +135,12 @@
   }
 
   /* ── Main Column ── */
-  .main { display: grid; gap: 22px; }
+  .main { display: grid; gap: 18px; }
 
   /* ── Section header ── */
   .sec-hd {
     display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 20px; padding-bottom: 14px;
+    margin-bottom: 16px; padding-bottom: 14px;
     border-bottom: 2px solid var(--bg);
   }
   .sec-hd h2 {
@@ -158,7 +159,7 @@
   .hero-card {
     background: linear-gradient(130deg, #111827 60%, #1e293b);
     color: #fff;
-    padding: 36px 32px;
+    padding: 23px 32px;
     border-radius: var(--radius);
     box-shadow: var(--shadow-md);
     overflow: hidden;
@@ -168,7 +169,7 @@
     content: '';
     position: absolute; top: -40px; right: -40px;
     width: 200px; height: 200px;
-    background: radial-gradient(circle, rgba(232,200,74,0.18), transparent 70%);
+    background: radial-gradient(circle, rgba(198, 161, 91,0.18), transparent 70%);
     border-radius: 50%;
   }
   .hero-card h1 {
@@ -217,7 +218,7 @@
     background: #fff; outline: none;
     transition: border-color .15s, box-shadow .15s;
   }
-  .fi:focus { border-color: var(--accent-dark); box-shadow: 0 0 0 3px rgba(232,200,74,0.18); }
+  .fi:focus { border-color: var(--accent-dark); box-shadow: 0 0 0 3px rgba(198, 161, 91,0.18); }
   .fi-file { padding: 8px 12px; cursor: pointer; }
   .fi-error { margin-top: 5px; font-size: 11.5px; color: var(--red); }
   .form-nfe { padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b; font-size: 13px; margin-bottom: 14px; }
@@ -258,7 +259,7 @@
   .act-icon.schedule { background: #d1fae5; color: var(--green); }
   .act-icon.wish { background: #fce7f3; color: #db2777; }
   .act-icon.car { background: #ede9fe; color: var(--purple); }
-  .act-icon.payment { background: #fef3c7; color: #92400e; }
+  .act-icon.payment { background: #f3e9d6; color: #92400e; }
   .act-icon.ticket { background: #fff7ed; color: var(--orange); }
   .act-icon.log { background: #f3f4f6; color: #374151; }
   .act-body { flex: 1; min-width: 0; }
@@ -290,7 +291,7 @@
     border: 1px solid var(--border); background: #fff;
     cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
   }
-  .btn-link:hover { border-color: var(--accent); background: #fefce8; }
+  .btn-link:hover { border-color: var(--accent); background: #f8f2e6; }
   .btn-link.danger { color: var(--red); border-color: #fecaca; }
   .btn-link.success { color: #047857; border-color: #a7f3d0; }
   .pill {
@@ -300,24 +301,24 @@
     text-transform: uppercase; letter-spacing: 0.3px;
   }
   .pill.confirmed { background: #d1fae5; color: #065f46; }
-  .pill.pending { background: #fef9c3; color: #854d0e; }
+  .pill.pending { background: #f3e9d6; color: #854d0e; }
   .pill.cancelled { background: #fee2e2; color: #991b1b; }
   .pill.completed { background: #ede9fe; color: #5b21b6; }
   .pill.available { background: #d1fae5; color: #065f46; }
   .pill.booked { background: #dbeafe; color: #1e40af; }
   .pill.sold { background: #f3f4f6; color: #374151; }
-  .pill.scheduled { background: #fef3c7; color: #92400e; }
-  .pill.pending_review { background: #fef9c3; color: #854d0e; }
+  .pill.scheduled { background: #f3e9d6; color: #92400e; }
+  .pill.pending_review { background: #f3e9d6; color: #854d0e; }
   .pill.success { background: #d1fae5; color: #065f46; }
   .pill.failed { background: #fee2e2; color: #991b1b; }
   .pill.open { background: #dbeafe; color: #1e40af; }
-  .pill.in_progress { background: #fef3c7; color: #92400e; }
+  .pill.in_progress { background: #f3e9d6; color: #92400e; }
   .pill.resolved { background: #d1fae5; color: #065f46; }
-  .empty { padding: 32px 0; text-align: center; color: var(--dim); font-size: 13px; }
+  .empty { padding: 21px 0; text-align: center; color: var(--dim); font-size: 13px; }
   .empty i { font-size: 28px; margin-bottom: 10px; display: block; }
 
   /* ── Two column activity ── */
-  .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
   /* ── Security panel ── */
   .security-row {
@@ -342,7 +343,7 @@
     cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
     transition: all .15s;
   }
-  .btn-sm:hover { border-color: var(--accent); background: #fefce8; }
+  .btn-sm:hover { border-color: var(--accent); background: #f8f2e6; }
   .btn-sm.danger { border-color: #fecaca; color: var(--red); }
   .btn-sm.danger:hover { background: #fee2e2; }
 
@@ -375,11 +376,11 @@
     padding: 0 10px;
   }
   .page-links a { background: #fff; color: var(--text); }
-  .page-links a:hover { border-color: var(--accent); background: #fefce8; }
+  .page-links a:hover { border-color: var(--accent); background: #f8f2e6; }
   .page-links .current { background: var(--accent); color: #111; border-color: var(--accent); }
 
   /* ── Tabs ── */
-  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--bg); margin-bottom: 20px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--bg); margin-bottom: 16px; }
   .tab-btn {
     padding: 10px 18px; border: none; background: none;
     font: inherit; font-size: 13px; font-weight: 700; color: var(--muted);
@@ -404,7 +405,7 @@
     .act-form { grid-template-columns: 1fr; }
   }
   @media (max-width: 480px) {
-    .pp { padding: 84px 14px 48px; }
+    .pp { padding: 84px 14px 26px; }
     .metrics { grid-template-columns: 1fr 1fr; }
   }
 </style>
@@ -464,6 +465,7 @@
           <li class="nav-item"><a href="#wishlist"><i class="fas fa-heart"></i>Wishlist</a></li>
           <li class="nav-item"><a href="#invoices"><i class="fas fa-file-invoice"></i>Invoices</a></li>
           <li class="nav-item"><a href="#payments"><i class="fas fa-receipt"></i>My Payments</a></li>
+          <li class="nav-item"><a href="{% url 'homepage:support' %}"><i class="fas fa-headset"></i>Support</a></li>
           {% endif %}
 
           {% if request.user.role == "super_admin" or request.user.role == "admin" or request.user.role == "marketer" %}
@@ -532,7 +534,7 @@
       </div>
 
       <!-- ── Role Metrics ── -->
-      <section class="card" style="padding: 22px 24px;">
+      <section class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-chart-bar"></i>Overview</h2>
           <span class="badge">{{ request.user.get_role_display }}</span>
@@ -566,7 +568,7 @@
       </section>
 
       <!-- ── Edit Details ── -->
-      <section id="edit" class="card" style="padding: 22px 24px;">
+      <section id="edit" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-pen-to-square"></i>Edit Details</h2>
           <span class="badge">Account info</span>
@@ -622,7 +624,7 @@
       ════════════════════════════════════ -->
       {% if request.user.role == "customer" %}
 
-      <section id="bookings" class="card" style="padding: 22px 24px;">
+      <section id="bookings" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-calendar-check"></i>My Bookings</h2>
           <span class="badge">{{ customer_stats.Bookings }} total</span>
@@ -634,8 +636,8 @@
             <div class="act-body">
               <div class="act-title">{{ booking.booking_number }} — {{ booking.car.title }}</div>
               <div class="act-sub">
-                Paid {{ booking.amount_paid|floatformat:"0" }} RWF
-                {% if booking.remaining_balance > 0 %} · Balance: {{ booking.remaining_balance|floatformat:"0" }} RWF{% endif %}
+                Paid {{ booking.amount_paid|floatformat:"0"|intcomma }} RWF
+                {% if booking.remaining_balance > 0 %} · Balance: {{ booking.remaining_balance|floatformat:"0"|intcomma }} RWF{% endif %}
                 · {{ booking.created_at|date:"M d, Y" }}
               </div>
               <span class="pill {{ booking.status }}">{{ booking.get_status_display }}</span>
@@ -661,7 +663,7 @@
         {% endif %}
       </section>
 
-      <section id="visits" class="card" style="padding: 22px 24px;">
+      <section id="visits" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-eye"></i>Visit Schedules</h2>
           <span class="badge">{{ customer_stats.Visits }} total</span>
@@ -724,7 +726,7 @@
         {% endif %}
 
       <div class="dual-grid">
-        <section id="wishlist" class="card" style="padding: 22px 24px;">
+        <section id="wishlist" class="card" style="padding: 18px 24px;">
           <div class="sec-hd">
             <h2><i class="fas fa-heart"></i>Wishlist</h2>
             <span class="badge">{{ customer_stats.Wishlist }}</span>
@@ -742,7 +744,7 @@
                     <button class="btn-link danger" type="submit"><i class="fas fa-trash"></i>Delete</button>
                   </form>
                 </div>
-                <div class="act-sub">{{ w.car.year }} · {{ w.car.price|floatformat:"0" }} RWF · Saved {{ w.added_at|date:"M d" }}</div>
+                <div class="act-sub">{{ w.car.year }} · {{ w.car.price|floatformat:"0"|intcomma }} RWF · Saved {{ w.added_at|date:"M d" }}</div>
               </div>
             </div>
             {% empty %}
@@ -751,7 +753,7 @@
           </div>
         </section>
 
-        <section id="payments" class="card" style="padding: 22px 24px;">
+        <section id="payments" class="card" style="padding: 18px 24px;">
           <div class="sec-hd">
             <h2><i class="fas fa-receipt"></i>Payments</h2>
             <span class="badge">{{ customer_stats.Payments }}</span>
@@ -762,9 +764,11 @@
               <div class="act-icon payment"><i class="fas fa-money-bill"></i></div>
               <div class="act-body">
                 <div class="act-title">{{ pay.payment_number }}</div>
-                <div class="act-sub">{{ pay.amount|floatformat:"0" }} RWF · {{ pay.get_payment_method_display }} · {{ pay.created_at|date:"M d, Y" }}</div>
-                <span class="pill {{ pay.status }}">{{ pay.get_status_display }}</span>
-                {% if pay.status == "pending" %}<a href="{% url 'payment:checkout' pay.pk %}" style="margin-left:8px;font-weight:700;color:#b7791f">{% if pay.provider_status == "awaiting_verification" %}Track payment ›{% else %}Pay now ›{% endif %}</a>{% endif %}
+                <div class="act-sub">{{ pay.amount|floatformat:"0"|intcomma }} RWF · {{ pay.get_payment_method_display }} · {{ pay.created_at|date:"M d, Y" }}</div>
+                <span class="pill {{ pay.status }}">{{ pay.stage_label }}</span>
+                {% if pay.status == "pending" or pay.status == "failed" %}
+                <div class="act-actions"><a class="btn-link" href="{% url 'payment:pay' pay.pk %}"><i class="fas fa-arrow-right"></i>{% if pay.stage == "to_pay" %}Pay now{% else %}Track payment{% endif %}</a></div>
+                {% endif %}
               </div>
             </div>
             {% empty %}
@@ -786,7 +790,7 @@
         {% endif %}
       </section>
 
-      <section id="invoices" class="card" style="padding: 22px 24px;">
+      <section id="invoices" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-file-invoice"></i>Invoices</h2>
           <span class="badge">{{ recent_invoices|length }} recent</span>
@@ -798,7 +802,7 @@
             <div class="act-body">
               <div class="act-title">{{ inv.invoice_number }}</div>
               <div class="act-sub">
-                {{ inv.payment.amount|floatformat:"0" }} RWF · {{ inv.payment.get_purpose_display }}
+                {{ inv.payment.amount|floatformat:"0"|intcomma }} RWF · {{ inv.payment.get_purpose_display }}
                 · Issued {{ inv.created_at|date:"M d, Y" }}
                 {% if inv.issued_by %} · By {{ inv.issued_by.full_name }}{% endif %}
               </div>
@@ -836,7 +840,7 @@
            MARKETER / ADMIN UPLOADED CARS
       ════════════════════════════════════ -->
       {% if request.user.role == "marketer" or request.user.role == "super_admin" or request.user.role == "admin" %}
-      <section id="my-cars" class="card" style="padding: 22px 24px;">
+      <section id="my-cars" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-car-side"></i>My Car Listings</h2>
           <span class="badge">{{ recent_uploaded_cars|length }} shown</span>
@@ -847,7 +851,7 @@
             <div class="act-icon car"><i class="fas fa-car"></i></div>
             <div class="act-body">
               <div class="act-title">{{ car.title }}</div>
-              <div class="act-sub">{{ car.year }} {{ car.model }} · {{ car.price|floatformat:"0" }} RWF · {{ car.district }}, {{ car.province }}</div>
+              <div class="act-sub">{{ car.year }} {{ car.model }} · {{ car.price|floatformat:"0"|intcomma }} RWF · {{ car.district }}, {{ car.province }}</div>
               <span class="pill {{ car.status }}">{{ car.get_status_display }}</span>
             </div>
           </div>
@@ -863,7 +867,7 @@
            SALES AGENT / MANAGER BOOKINGS
       ════════════════════════════════════ -->
       {% if request.user.role == "sales_agent" or request.user.role == "manager" or request.user.role == "super_admin" or request.user.role == "admin" %}
-      <section id="sales" class="card" style="padding: 22px 24px;">
+      <section id="sales" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-handshake"></i>Handled Bookings</h2>
           <span class="badge">{{ recent_handled_bookings|length }} recent</span>
@@ -874,7 +878,7 @@
             <div class="act-icon booking"><i class="fas fa-calendar-check"></i></div>
             <div class="act-body">
               <div class="act-title">{{ booking.booking_number }} — {{ booking.customer.full_name }}</div>
-              <div class="act-sub">{{ booking.car.title }} · {{ booking.amount_paid|floatformat:"0" }} / {{ booking.total_price|floatformat:"0" }} RWF</div>
+              <div class="act-sub">{{ booking.car.title }} · {{ booking.amount_paid|floatformat:"0"|intcomma }} / {{ booking.total_price|floatformat:"0" }} RWF</div>
               <span class="pill {{ booking.status }}">{{ booking.get_status_display }}</span>
             </div>
           </div>
@@ -890,7 +894,7 @@
            ACCOUNTANT PAYMENTS
       ════════════════════════════════════ -->
       {% if can_review_payments %}
-      <section id="payments-work" class="card" style="padding: 22px 24px;">
+      <section id="payments-work" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-money-bill-transfer"></i>Payments Made</h2>
           <span class="badge">{{ payment_work|length }} recent</span>
@@ -901,7 +905,7 @@
             <div class="act-icon payment"><i class="fas fa-money-bill"></i></div>
             <div class="act-body">
               <div class="act-title">{{ pay.payment_number }} - {{ pay.customer.full_name }}</div>
-              <div class="act-sub">{{ pay.amount|floatformat:"0" }} RWF · {{ pay.get_purpose_display }} · {{ pay.get_payment_method_display }} · Phone: {{ pay.phone_number|default:"N/A" }}</div>
+              <div class="act-sub">{{ pay.amount|floatformat:"0"|intcomma }} RWF · {{ pay.get_purpose_display }} · {{ pay.get_payment_method_display }} · Phone: {{ pay.phone_number|default:"N/A" }}</div>
               <div class="act-sub">
                 {% if pay.booking %}
                   Booking {{ pay.booking.booking_number }} · {{ pay.booking.car.title }}
@@ -916,9 +920,9 @@
               <span class="pill {{ pay.status }}">{{ pay.get_status_display }}</span>
               {% if pay.status == "pending" %}
               <div class="act-actions">
-                <form method="post" action="{% url 'homepage:confirm_payment' pay.id %}" onsubmit="return confirm('Confirm this payment?');">
+                <form method="post" action="{% url 'homepage:confirm_payment' pay.id %}" onsubmit="return {% if pay.payment_method == 'cash' %}confirm('Confirm this payment?'){% else %}true{% endif %};">
                   {% csrf_token %}
-                  <button class="btn-link success" type="submit"><i class="fas fa-check"></i>Confirm Payment</button>
+                  <button class="btn-link success" type="submit"><i class="fas fa-check"></i>{% if pay.payment_method == "cash" %}Confirm Payment{% else %}Check Payment{% endif %}</button>
                 </form>
               </div>
               {% endif %}
@@ -932,7 +936,7 @@
       {% endif %}
 
       {% if False %}
-      <section id="payments-work" class="card" style="padding: 22px 24px;">
+      <section id="payments-work" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-money-bill-transfer"></i>Processed Payments</h2>
           <span class="badge">Recent activity</span>
@@ -943,7 +947,7 @@
             <div class="act-icon payment"><i class="fas fa-money-bill"></i></div>
             <div class="act-body">
               <div class="act-title">{{ pay.payment_number }}</div>
-              <div class="act-sub">{{ pay.amount|floatformat:"0" }} RWF · {{ pay.get_purpose_display }} · {{ pay.get_payment_method_display }}</div>
+              <div class="act-sub">{{ pay.amount|floatformat:"0"|intcomma }} RWF · {{ pay.get_purpose_display }} · {{ pay.get_payment_method_display }}</div>
               <span class="pill {{ pay.status }}">{{ pay.get_status_display }}</span>
             </div>
           </div>
@@ -959,7 +963,7 @@
            CUSTOMER SUPPORT TICKETS
       ════════════════════════════════════ -->
       {% if request.user.role == "customer_support" %}
-      <section id="tickets" class="card" style="padding: 22px 24px;">
+      <section id="tickets" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-ticket"></i>Support Queue</h2>
           <span class="badge">Assigned tickets</span>
@@ -986,7 +990,7 @@
            ADMIN AUDIT TRAIL
       ════════════════════════════════════ -->
       {% if request.user.role == "super_admin" or request.user.role == "admin" %}
-      <section id="audit" class="card" style="padding: 22px 24px;">
+      <section id="audit" class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-clock-rotate-left"></i>Audit Trail</h2>
           <span class="badge">Recent account actions</span>
@@ -1009,7 +1013,7 @@
 
 
       <!-- ── Security Quick Access ── -->
-      <section class="card" style="padding: 22px 24px;">
+      <section class="card" style="padding: 18px 24px;">
         <div class="sec-hd">
           <h2><i class="fas fa-shield-halved"></i>Security</h2>
           <span class="badge">Account protection</span>

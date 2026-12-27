@@ -6,6 +6,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 python manage.py collectstatic --no-input
+python manage.py prepare_old_database
 python manage.py migrate --no-input
 
 # Optional: create the first admin account from environment variables

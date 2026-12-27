@@ -144,6 +144,11 @@ urlpatterns += [
     path("dashboard/user/<uuid:pk>/reset-password/", views.reset_user_password, name="reset_user_password"),
 
     # Notifications
+    path("dashboard/overview/", views.dashboard_overview, name="dashboard_overview"),
+    path("dashboard/car/<uuid:pk>/relist/", views.inventory_return_to_market, name="inventory_return_to_market"),
+    path("notifications/read-all/", views.mark_all_notifications_read, name="mark_all_notifications_read"),
+    path("support/", views.support, name="support"),
+    path("support/<uuid:pk>/reply/", views.support_reply, name="support_reply"),
     path("notifications/",  views.notifications_list,  name="notifications_list"),
     path("notifications/<uuid:pk>/read/",views.mark_notification_read, name="mark_notification_read"),
     # Legacy cars page (redirect)

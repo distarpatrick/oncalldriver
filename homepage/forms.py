@@ -1,4 +1,3 @@
-import re
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import UserCreationForm
@@ -20,18 +19,15 @@ UPLOAD_SELECT_CLASS = "upload-input upload-select"
 
 
 def normalize_rwanda_phone(phone):
-    """Accept 07XXXXXXXX, 2507XXXXXXXX or +2507XXXXXXXX and return +2507XXXXXXXX."""
-    phone = re.sub(r"[\s\-().]", "", phone or "")
+    phone = (phone or "").strip().replace(" ", "").replace("-", "")
     if not phone:
         raise ValidationError("Phone number is required.")
-    if phone.startswith("00250"):
-        phone = "+" + phone[2:]
-    elif phone.startswith("250"):
-        phone = "+" + phone
-    elif phone.startswith("07"):
-        phone = "+250" + phone[1:]
-    if not re.fullmatch(r"\+2507\d{8}", phone):
-        raise ValidationError("Enter a valid Rwandan mobile number, e.g. 078 123 4567 or +250 78 123 4567.")
+    if not phone.startswith("+250"):
+        raise ValidationError("Enter a valid phone number starting with +250.")
+    if not phone[1:].isdigit() or len(phone) != 13:
+        raise ValidationError("Enter a valid Rwandan phone number in the format +2507XXXXXXXX.")
+    if not phone[4:].startswith("7"):
+        raise ValidationError("Use a Rwanda mobile number starting with +2507.")
     return phone
 
 
@@ -311,12 +307,6 @@ class BookingForm(forms.Form):
         ('full', 'Full Payment'),
         ('half', 'Half Payment (50%)'),
     ]
-    PAYMENT_METHOD_CHOICES = [
-        ('mtn_momo', 'MTN Mobile Money'),
-        ('airtel_money', 'Airtel Money'),
-        ('bank_transfer', 'Bank Transfer'),
-        ('cash', 'Cash (In Person)'),
-    ]
 
     full_name = forms.CharField(
         max_length=150,
@@ -326,7 +316,7 @@ class BookingForm(forms.Form):
         })
     )
     phone = forms.CharField(
-        max_length=20,
+        max_length=15,
         widget=forms.TextInput(attrs={
             'class': 'form-input',
             'placeholder': '+250 7XX XXX XXX',
@@ -344,25 +334,6 @@ class BookingForm(forms.Form):
         widget=forms.RadioSelect(attrs={'class': 'payment-radio'}),
         initial='full',
     )
-    payment_method = forms.ChoiceField(
-        choices=PAYMENT_METHOD_CHOICES,
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
-    payment_receipt = forms.ImageField(
-        required=False,
-        widget=forms.ClearableFileInput(attrs={
-            'class': 'form-input',
-            'accept': 'image/*',
-        }),
-        label='Upload payment screenshot',
-        help_text='Upload your MTN, bank transfer, or mobile money receipt to help staff verify payment faster.',
-    )
-
-    def clean_payment_receipt(self):
-        receipt = self.cleaned_data.get('payment_receipt')
-        if receipt and receipt.size > 5 * 1024 * 1024:
-            raise ValidationError('Receipt image must be 5 MB or smaller.')
-        return receipt
     notes = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={
@@ -386,11 +357,6 @@ class VisitScheduleForm(forms.Form):
     Form for customers to schedule a physical visit to see a car.
     Multiple customers can schedule visits to the same car simultaneously.
     """
-    PAYMENT_METHOD_CHOICES = [
-        ('mtn_momo', 'MTN Mobile Money'),
-        ('airtel_money', 'Airtel Money'),
-        ('cash', 'Cash'),
-    ]
 
     full_name = forms.CharField(
         max_length=150,
@@ -400,7 +366,7 @@ class VisitScheduleForm(forms.Form):
         })
     )
     phone = forms.CharField(
-        max_length=20,
+        max_length=15,
         widget=forms.TextInput(attrs={
             'class': 'form-input',
             'placeholder': '+250 7XX XXX XXX',
@@ -424,10 +390,6 @@ class VisitScheduleForm(forms.Form):
             'class': 'form-input',
             'placeholder': 'Where you\'d like to meet',
         })
-    )
-    fee_payment_method = forms.ChoiceField(
-        choices=PAYMENT_METHOD_CHOICES,
-        widget=forms.Select(attrs={'class': 'form-select'}),
     )
     notes = forms.CharField(
         required=False,
@@ -617,6 +579,9 @@ class SiteSettingsForm(forms.ModelForm):
             'whatsapp_number',
             'payment_phone',
             'payment_mtn_code',
+            'payment_airtel_code',
+            'payment_bank_name',
+            'payment_wait_minutes',
             'payment_account',
             'payment_account_name',
             'default_scheduling_fee',
@@ -656,13 +621,22 @@ class SiteSettingsForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': '1159490'
             }),
+            'payment_bank_name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g., Bank of Kigali'
+            }),
+            'payment_airtel_code': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Airtel Money pay code or number'
+            }),
+            'payment_wait_minutes': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'max': '60'
+            }),
             'payment_account': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': '123456789'
-            }),
-            'payment_airtel_phone': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': '+250 73X XXX XXX'
             }),
             'payment_account_name': forms.TextInput(attrs={
                 'class': 'form-control',

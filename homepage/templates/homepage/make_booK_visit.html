@@ -15,10 +15,10 @@
         --dark-border: #29292f;
         --text: #161616;
         --form-text: #f4f1ec;
-        --muted: #646873;
+        --muted: #5a5e68;
         --form-muted: #a1a1aa;
-        --dim: #858996;
-        --accent: #e8c84a;
+        --dim: #646873;
+        --accent: #C6A15B;
         --blue: #4da8ff;
         --green: #3ddc84;
         --red: #ff6262;
@@ -52,7 +52,7 @@
         gap: 10px;
         font-family: "Bebas Neue", sans-serif;
         letter-spacing: 2px;
-        color: var(--accent);
+        color: #7a5d28;
         font-size: 24px;
       }
       .brand img { width: 34px; height: 34px; border-radius: 7px; object-fit: cover; }
@@ -62,18 +62,18 @@
       .page {
         width: min(1220px, calc(100% - 28px));
         margin: 0 auto;
-        padding: 44px 0 70px;
+        padding: 84px 0 32px;
       }
       .hero {
         display: grid;
         grid-template-columns: 1fr auto;
         align-items: end;
-        gap: 24px;
-        margin-bottom: 26px;
+        gap: 19px;
+        margin-bottom: 21px;
       }
       .eyebrow {
         font-family: "DM Mono", monospace;
-        color: var(--accent);
+        color: #7a5d28;
         font-size: 12px;
         letter-spacing: 1.5px;
         text-transform: uppercase;
@@ -103,7 +103,7 @@
       .layout {
         display: grid;
         grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
-        gap: 20px;
+        gap: 16px;
         align-items: start;
       }
       .cars-panel {
@@ -143,7 +143,7 @@
       }
       .car-card:hover,
       .car-card.selected {
-        border-color: rgba(232, 200, 74, 0.7);
+        border-color: rgba(198, 161, 91, 0.7);
         box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
         transform: translateY(-2px);
       }
@@ -163,7 +163,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        color: var(--accent);
+        color: #7a5d28;
         font-family: "DM Mono", monospace;
         font-size: 10px;
         text-transform: uppercase;
@@ -190,7 +190,7 @@
         border: 1px solid rgba(61, 220, 132, 0.35);
         border-radius: 999px;
         padding: 4px 8px;
-        color: var(--green);
+        color: #0b7a43;
         font-size: 10px;
         font-family: "DM Mono", monospace;
       }
@@ -230,7 +230,7 @@
         cursor: pointer;
       }
       .tab.active { background: var(--accent); color: var(--black); border-color: var(--accent); }
-      .form-wrap { padding: 18px 20px 20px; display: none; }
+      .form-wrap { padding: 18px 20px 16px; display: none; }
       .form-wrap.active { display: block; }
       .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
       .form-group { margin-bottom: 13px; }
@@ -258,7 +258,7 @@
       textarea { min-height: 82px; resize: vertical; }
       input:focus,
       select:focus,
-      textarea:focus { border-color: rgba(232, 200, 74, 0.65); }
+      textarea:focus { border-color: rgba(198, 161, 91, 0.65); }
       .payment-options {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -298,7 +298,7 @@
       }
       .submit.visit { background: var(--blue); }
       .empty {
-        padding: 40px 20px;
+        padding: 22px 20px;
         color: var(--muted);
         text-align: center;
       }
@@ -327,7 +327,7 @@
         </div>
         {% if not user.is_authenticated %}
           <div class="auth-note">
-            You can browse cars here. To submit a booking or visit request, <a href="{% url 'homepage:auth' %}">sign in first</a>.
+            You can book and pay without an account. <a href="{% url 'homepage:auth' %}">Sign in</a> to keep all your bookings in one place.
           </div>
         {% endif %}
       </section>
@@ -352,7 +352,7 @@
                 >
                   <div class="car-media">
                     {% if item.image %}
-                      <img src="{{ item.image }}" alt="{{ item.car.title }}" />
+                      <img src="{{ item.image }}" alt="{{ item.car.title }}" loading="lazy" />
                     {% else %}
                       <div class="placeholder">No photo</div>
                     {% endif %}
@@ -387,7 +387,7 @@
             <button class="tab" type="button" data-tab="visit">Schedule Visit</button>
           </div>
 
-          <form class="form-wrap active" id="bookForm" method="post" enctype="multipart/form-data" {% if car_cards %}action="{% url 'homepage:book_car' car_cards.0.car.pk %}"{% endif %}>
+          <form class="form-wrap active" id="bookForm" method="post" {% if car_cards %}action="{% url 'homepage:book_car' car_cards.0.car.pk %}"{% endif %}>
             {% csrf_token %}
             <div class="form-grid">
               <div class="form-group">
@@ -417,14 +417,6 @@
               </div>
             </div>
             <div class="form-group">
-              <label for="{{ booking_form.payment_method.id_for_label }}">Payment Method</label>
-              {{ booking_form.payment_method }}
-            </div>
-            <div class="form-group">
-              <label for="{{ booking_form.payment_receipt.id_for_label }}">Payment Screenshot</label>
-              {{ booking_form.payment_receipt }}
-            </div>
-            <div class="form-group">
               <label for="{{ booking_form.notes.id_for_label }}">Notes</label>
               {{ booking_form.notes }}
             </div>
@@ -432,7 +424,7 @@
               {{ booking_form.driver_needed }}
               <span>Need a driver to deliver?</span>
             </div>
-            <button class="submit" type="submit" {% if not car_cards %}disabled{% endif %}>Confirm Booking</button>
+            <button class="submit" type="submit" {% if not car_cards %}disabled{% endif %}>Continue to Payment</button>
           </form>
 
           <form class="form-wrap" id="visitForm" method="post" {% if car_cards %}action="{% url 'homepage:schedule_visit' car_cards.0.car.pk %}"{% endif %}>
@@ -462,8 +454,7 @@
               {{ visit_form.district }}
             </div>
             <div class="form-group">
-              <label for="{{ visit_form.fee_payment_method.id_for_label }}">Scheduling Fee: <span id="feeLabel">Select a car</span></label>
-              {{ visit_form.fee_payment_method }}
+              <label>Scheduling Fee: <span id="feeLabel">Select a car</span></label>
             </div>
             <div class="form-group">
               <label for="{{ visit_form.notes.id_for_label }}">Notes</label>
@@ -486,7 +477,7 @@
 
       function formatRwf(value) {
         const number = Number(value || 0);
-        return `${number.toLocaleString("rw-RW")} RWF`;
+        return `${number.toLocaleString("en-US")} RWF`;
       }
 
       function selectCar(card) {

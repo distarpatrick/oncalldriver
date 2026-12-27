@@ -1,4 +1,5 @@
 {% extends "homepage/base.html" %}
+{% load humanize %}
 
 {% block title %}Booking {{ booking.booking_number }} | {{ site_name }}{% endblock %}
 
@@ -10,41 +11,41 @@
     --card-soft: #edf6f3;
     --border: #d8e3dc;
     --text: #19323c;
-    --muted: #637780;
-    --gold: #d68c2f;
-    --green: #17956a;
-    --blue: #2f8aa3;
+    --muted: #4f6169;
+    --gold: #C6A15B;
+    --green: #0f7350;
+    --blue: #23707f;
     --red: #c85b5b;
     --radius: 18px;
   }
   body {
     background:
       radial-gradient(circle at top right, rgba(47, 138, 163, 0.16), transparent 30%),
-      radial-gradient(circle at top left, rgba(214, 140, 47, 0.18), transparent 28%),
+      radial-gradient(circle at top left, rgba(198, 161, 91, 0.18), transparent 28%),
       linear-gradient(135deg, #fffdf7 0%, #eef7f3 100%);
     color: var(--text);
     font-family: 'DM Sans', sans-serif;
   }
   .detail-shell {
     max-width: 1180px;
-    margin: 104px auto 48px;
-    padding: 0 20px 40px;
+    margin: 84px auto 26px;
+    padding: 0 20px 22px;
   }
   .hero {
     display: grid;
     grid-template-columns: 1.6fr 1fr;
-    gap: 20px;
-    margin-bottom: 22px;
+    gap: 16px;
+    margin-bottom: 18px;
   }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 22px;
+    padding: 18px;
     box-shadow: 0 18px 45px rgba(40, 67, 74, 0.12);
   }
   .eyebrow {
-    color: var(--gold);
+    color: #7a5d28;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     font-size: 0.72rem;
@@ -70,18 +71,18 @@
     font-weight: 700;
     margin-top: 12px;
   }
-  .pill.pending { background: rgba(242, 193, 78, 0.12); color: var(--gold); }
+  .pill.pending { background: rgba(198, 161, 91, 0.12); color: #7a5d28; }
   .pill.confirmed, .pill.completed { background: rgba(53, 201, 138, 0.12); color: var(--green); }
   .pill.cancelled { background: rgba(255, 107, 107, 0.12); color: var(--red); }
   .summary-value {
     font-size: 2rem;
     font-weight: 800;
-    color: var(--gold);
+    color: #7a5d28;
   }
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 16px;
   }
   .section-title {
     margin: 0 0 14px;
@@ -158,7 +159,7 @@
   }
   .btn-primary {
     background: var(--gold);
-    color: #fffdf7;
+    color: #14110a;
   }
   .btn-secondary {
     border: 1px solid var(--border);
@@ -190,6 +191,7 @@
 
 {% block content %}
 <div class="detail-shell">
+  {% include "payment/_messages.html" %}
   <div class="hero">
     <section class="card">
       <div class="eyebrow">{% if is_staff_view %}Staff Booking Review{% else %}Booking Confirmation{% endif %}</div>
@@ -212,20 +214,27 @@
         <a class="btn-link btn-secondary" href="{% url 'homepage:profile' %}">Back to Profile</a>
         {% endif %}
         <a class="btn-link btn-primary" href="{% url 'homepage:car_detail' booking.car.pk %}">View Car</a>
+        {% if booking.customer_id == request.user.id %}
+        {% if booking.status == "confirmed" and booking.remaining_balance > 0 %}
+        <form method="post" action="{% url 'payment:balance' booking.pk %}">{% csrf_token %}<button class="btn-link btn-primary" style="border:0;font:inherit;font-weight:700;cursor:pointer" type="submit">Pay remaining balance</button></form>
+        {% elif booking.status == "pending" %}
+        <form method="post" action="{% url 'payment:cancel_booking' booking.pk %}" onsubmit="return confirm('Cancel this booking?')">{% csrf_token %}<button class="btn-link btn-secondary" type="submit" style="font:inherit;font-weight:700;cursor:pointer">Cancel booking</button></form>
+        {% endif %}
+        {% endif %}
       </div>
     </section>
 
     <aside class="card">
       <div class="section-title">Payment Summary</div>
       <div class="muted">Amount paid</div>
-      <div class="summary-value">{{ booking.amount_paid|floatformat:0 }} RWF</div>
+      <div class="summary-value">{{ booking.amount_paid|floatformat:0|intcomma }} RWF</div>
       <div class="kv">
         <dt>Total price</dt>
-        <dd>{{ booking.total_price|floatformat:0 }} RWF</dd>
+        <dd>{{ booking.total_price|floatformat:0|intcomma }} RWF</dd>
       </div>
       <div class="kv">
         <dt>Remaining balance</dt>
-        <dd>{{ booking.remaining_balance|floatformat:0 }} RWF</dd>
+        <dd>{{ booking.remaining_balance|floatformat:0|intcomma }} RWF</dd>
       </div>
       <div class="kv">
         <dt>Payment type</dt>
@@ -248,7 +257,7 @@
         </div>
         <div class="kv">
           <dt>Email</dt>
-          <dd>{{ booking.customer.email|default:"Not provided" }}</dd>
+          <dd>{{ booking.customer.contact_email }}</dd>
         </div>
         <div class="kv">
           <dt>Phone</dt>
@@ -280,14 +289,9 @@
             <div>
               <strong>{{ p.payment_number }}</strong>
               <div class="muted">{{ p.get_payment_method_display }} · {{ p.get_purpose_display }}</div>
-              <span class="tag">{{ p.get_status_display }}</span>
-              {% if p.status == "pending" and p.customer_id == request.user.id %}
-                <a href="{% url 'payment:checkout' p.pk %}" style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:10px 16px;border-radius:12px;background:linear-gradient(135deg,#ffd27a,#f5b83d);color:#1a1205;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 10px 24px rgba(245,184,61,.3)"><i class="fa-solid fa-lock"></i> {% if p.provider_status == "awaiting_verification" %}View payment status{% else %}Pay now · MoMo / Airtel / Bank{% endif %}</a>
-              {% elif p.status == "pending" %}
-                <a href="{% url 'payment:checkout' p.pk %}" style="display:inline-block;margin-top:8px;font-weight:700">Open checkout ›</a>
-              {% endif %}
+              <span class="tag">{{ p.stage_label }}</span>
             </div>
-            <div class="payment-amount">{{ p.amount|floatformat:0 }} RWF</div>
+            <div class="payment-amount">{{ p.amount|floatformat:0|intcomma }} RWF</div>
           </div>
           <dl>
             <div class="kv">
@@ -295,8 +299,8 @@
               <dd>{{ p.phone_number|default:"Not provided" }}</dd>
             </div>
             <div class="kv">
-              <dt>Reference</dt>
-              <dd>{{ p.reference_code }}{% if p.transaction_id %} · txn {{ p.transaction_id }}{% endif %}</dd>
+              <dt>Transaction ID</dt>
+              <dd>{{ p.transaction_id|default:"Not entered yet" }}</dd>
             </div>
             <div class="kv">
               <dt>Processed by</dt>
@@ -311,16 +315,6 @@
               <dd>{{ p.paid_at|date:"d M Y, H:i"|default:"Not marked as paid yet" }}</dd>
             </div>
             <div class="kv">
-              <dt>Receipt</dt>
-              <dd>
-                {% if p.receipt_image %}
-                <a href="{{ p.receipt_image.url }}" target="_blank">Open uploaded receipt</a>
-                {% else %}
-                No receipt uploaded
-                {% endif %}
-              </dd>
-            </div>
-            <div class="kv">
               <dt>Invoice</dt>
               <dd>
                 {% if p.invoice %}
@@ -331,6 +325,11 @@
               </dd>
             </div>
           </dl>
+          {% if p.customer_id == request.user.id and p.status == "pending" or p.customer_id == request.user.id and p.status == "failed" %}
+          <div class="actions"><a class="btn-link btn-primary" href="{% url 'payment:pay' p.pk %}">{% if p.stage == "to_pay" %}Pay now{% elif p.status == "failed" %}See why{% else %}Track payment{% endif %}</a></div>
+          {% elif is_finance and p.status == "pending" %}
+          <div class="actions"><a class="btn-link btn-primary" href="{% url 'payment:desk_detail' p.pk %}">Check payment</a></div>
+          {% endif %}
         </article>
         {% endfor %}
       </div>

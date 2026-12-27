@@ -42,7 +42,7 @@ class SecurityHeadersMiddleware:
             "camera=(), microphone=(), geolocation=(self), payment=(self), usb=()",
         )
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
-        if request.path.startswith(("/login", "/register", "/profile", "/pay/", "/dashboard", "/" + settings.ADMIN_URL)):
+        if request.path.startswith(("/login", "/register", "/profile", "/payments/", "/dashboard", "/" + settings.ADMIN_URL)):
             response.headers["Cache-Control"] = "no-store, private"
         return response
 

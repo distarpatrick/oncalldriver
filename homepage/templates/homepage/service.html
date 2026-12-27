@@ -8,18 +8,18 @@
     --white: #ffffff;
     --border: #e4e8ef;
     --text: #111827;
-    --muted: #6b7280;
-    --dim: #9ca3af;
-    --accent: #e8c84a;
-    --accent-dark: #b89a2a;
-    --accent-light: #fefce8;
+    --muted: #575f6d;
+    --dim: #5f6775;
+    --accent: #C6A15B;
+    --accent-dark: #7a5d28;
+    --accent-light: #f8f2e6;
     --green: #10b981;
     --red: #ef4444;
-    --blue: #3b82f6;
+    --blue: #1d5fd0;
     --blue-light: #eff6ff;
     --orange: #f97316;
     --orange-light: #fff7ed;
-    --teal: #0d9488;
+    --teal: #0b6b63;
     --teal-light: #f0fdfa;
     --purple: #8b5cf6;
     --purple-light: #f5f3ff;
@@ -41,7 +41,7 @@
 
   /* ── Hero Section ── */
   .sv-hero {
-    padding: 120px 20px 80px;
+    padding: 84px 20px 72px;
     text-align: center;
     background: linear-gradient(160deg, #0f172a 0%, #1e293b 45%, #0d3346 100%);
     position: relative;
@@ -50,7 +50,7 @@
   .sv-hero::before {
     content: '';
     position: absolute; inset: 0;
-    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(232,200,74,0.12), transparent 70%);
+    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(198, 161, 91,0.12), transparent 70%);
     pointer-events: none;
   }
   .sv-hero::after {
@@ -63,12 +63,12 @@
   .sv-hero-tag {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 6px 16px;
-    border: 1px solid rgba(232,200,74,0.3);
+    border: 1px solid rgba(198, 161, 91,0.3);
     border-radius: 999px;
     font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
     font-family: 'DM Mono', monospace;
     color: var(--accent);
-    margin-bottom: 24px;
+    margin-bottom: 19px;
     animation: fadeInDown 0.6s ease both;
   }
   .sv-hero-tag i { font-size: 12px; }
@@ -77,14 +77,14 @@
     font-size: clamp(52px, 8vw, 96px);
     letter-spacing: 1px; line-height: 0.9;
     color: #fff;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     animation: fadeInUp 0.7s ease both 0.1s;
   }
   .sv-hero h1 span { color: var(--accent); }
   .sv-hero p {
     color: rgba(255,255,255,0.65);
     font-size: clamp(14px, 2vw, 17px);
-    max-width: 600px; margin: 0 auto 36px; line-height: 1.7;
+    max-width: 600px; margin: 0 auto 23px; line-height: 1.7;
     animation: fadeInUp 0.7s ease both 0.2s;
   }
   .sv-hero-btns {
@@ -123,7 +123,7 @@
   }
   .sv-stat {
     flex: 1;
-    padding: 20px 10px;
+    padding: 16px 10px;
     text-align: center;
     border-right: 1px solid var(--border);
   }
@@ -141,11 +141,11 @@
 
   /* ── Section Title ── */
   .sv-sec {
-    padding: 80px 20px;
+    padding: 36px 20px;
   }
   .sv-sec-hd {
     text-align: center;
-    margin-bottom: 50px;
+    margin-bottom: 28px;
   }
   .sv-sec-hd .tag {
     display: inline-flex; align-items: center; gap: 6px;
@@ -154,7 +154,7 @@
     font-family: 'DM Mono', monospace;
     margin-bottom: 14px;
   }
-  .tag-gold { background: #fef9c3; color: #854d0e; }
+  .tag-gold { background: #f3e9d6; color: #854d0e; }
   .tag-blue { background: var(--blue-light); color: #1d4ed8; }
   .tag-teal { background: var(--teal-light); color: #115e59; }
   .tag-purple { background: var(--purple-light); color: #5b21b6; }
@@ -175,13 +175,13 @@
   .services-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    gap: 16px;
   }
   .service-card {
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 30px 26px;
+    padding: 20px 26px;
     box-shadow: var(--shadow);
     transition: transform .2s, box-shadow .2s, border-color .2s;
     position: relative;
@@ -223,7 +223,7 @@
     margin-bottom: 10px; color: var(--text);
   }
   .sc-desc { font-size: 13.5px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
-  .sc-features { list-style: none; display: grid; gap: 7px; margin-bottom: 20px; }
+  .sc-features { list-style: none; display: grid; gap: 7px; margin-bottom: 16px; }
   .sc-features li {
     display: flex; align-items: center; gap: 9px;
     font-size: 12.5px; color: var(--text);
@@ -245,7 +245,7 @@
     font-family: 'DM Mono', monospace; text-transform: uppercase;
   }
   .badge-new { background: #d1fae5; color: #065f46; }
-  .badge-popular { background: #fef3c7; color: #92400e; }
+  .badge-popular { background: #f3e9d6; color: #92400e; }
   .badge-free { background: var(--blue-light); color: #1d4ed8; }
 
   /* ── How It Works ── */
@@ -261,17 +261,17 @@
     position: absolute;
     top: 38px; left: 15%; right: 15%;
     height: 2px;
-    background: repeating-linear-gradient(90deg, rgba(232,200,74,0.4) 0, rgba(232,200,74,0.4) 6px, transparent 6px, transparent 14px);
+    background: repeating-linear-gradient(90deg, rgba(198, 161, 91,0.4) 0, rgba(198, 161, 91,0.4) 6px, transparent 6px, transparent 14px);
   }
   .hiw-step { text-align: center; padding: 0 16px; }
   .hiw-num {
     width: 76px; height: 76px;
     border-radius: 50%;
     display: grid; place-items: center;
-    margin: 0 auto 20px;
+    margin: 0 auto 16px;
     position: relative;
-    border: 2px solid rgba(232,200,74,0.3);
-    background: rgba(232,200,74,0.06);
+    border: 2px solid rgba(198, 161, 91,0.3);
+    background: rgba(198, 161, 91,0.06);
   }
   .hiw-num i { font-size: 26px; color: var(--accent); }
   .hiw-step-num {
@@ -293,14 +293,14 @@
   .pricing-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    gap: 16px;
     align-items: start;
   }
   .pricing-card {
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 32px 26px;
+    padding: 21px 26px;
     box-shadow: var(--shadow);
     position: relative;
     transition: transform .2s;
@@ -309,7 +309,7 @@
   .pricing-card.featured {
     background: linear-gradient(160deg, #0f172a, #1a2744);
     border-color: var(--accent);
-    box-shadow: 0 8px 40px rgba(232,200,74,0.15);
+    box-shadow: 0 8px 40px rgba(198, 161, 91,0.15);
     transform: scale(1.03);
   }
   .pricing-card.featured:hover { transform: scale(1.03) translateY(-3px); }
@@ -326,7 +326,7 @@
     font-size: 22px; letter-spacing: 0.3px; margin-bottom: 6px;
   }
   .pricing-card.featured .plan-name { color: #fff; }
-  .plan-tagline { font-size: 12.5px; color: var(--muted); margin-bottom: 20px; }
+  .plan-tagline { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
   .pricing-card.featured .plan-tagline { color: rgba(255,255,255,0.6); }
   .plan-price {
     font-family: 'Bebas Neue', sans-serif;
@@ -335,11 +335,11 @@
   }
   .pricing-card.featured .plan-price { color: var(--accent); }
   .plan-price sub { font-size: 16px; font-family: 'DM Sans', sans-serif; font-weight: 600; letter-spacing: 0; }
-  .plan-cycle { font-size: 12px; color: var(--muted); margin-bottom: 24px; font-family: 'DM Mono', monospace; }
-  .pricing-card.featured .plan-cycle { color: rgba(255,255,255,0.4); }
-  .plan-divider { border: none; border-top: 1px solid var(--border); margin: 0 0 20px; }
+  .plan-cycle { font-size: 12px; color: var(--muted); margin-bottom: 19px; font-family: 'DM Mono', monospace; }
+  .pricing-card.featured .plan-cycle { color: rgba(255,255,255,0.75); }
+  .plan-divider { border: none; border-top: 1px solid var(--border); margin: 0 0 16px; }
   .pricing-card.featured .plan-divider { border-color: rgba(255,255,255,0.1); }
-  .plan-features { list-style: none; display: grid; gap: 10px; margin-bottom: 26px; }
+  .plan-features { list-style: none; display: grid; gap: 10px; margin-bottom: 21px; }
   .plan-features li {
     display: flex; align-items: center; gap: 10px;
     font-size: 13px;
@@ -347,7 +347,7 @@
   .pricing-card.featured .plan-features li { color: rgba(255,255,255,0.8); }
   .plan-features li i { font-size: 14px; flex-shrink: 0; }
   .plan-features li.has i { color: var(--green); }
-  .plan-features li.no { opacity: 0.45; text-decoration: line-through; }
+  .plan-features li.no { opacity: 0.75; text-decoration: line-through; }
   .plan-features li.no i { color: var(--muted); }
   .plan-btn {
     display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -373,7 +373,7 @@
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 24px 18px;
+    padding: 19px 18px;
     text-align: center;
     box-shadow: var(--shadow);
     transition: transform .2s, border-color .2s;
@@ -394,17 +394,17 @@
   .test-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    gap: 16px;
   }
   .test-card {
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 26px 22px;
+    padding: 21px 22px;
     box-shadow: var(--shadow);
   }
   .test-stars { display: flex; gap: 3px; margin-bottom: 14px; }
-  .test-stars i { color: var(--accent); font-size: 14px; }
+  .test-stars i { color: #7a5d28; font-size: 14px; }
   .test-quote { font-size: 14px; color: var(--text); line-height: 1.7; margin-bottom: 18px; font-style: italic; }
   .test-author { display: flex; align-items: center; gap: 12px; }
   .test-avatar {
@@ -422,13 +422,13 @@
   .fh-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
+    gap: 22px;
     align-items: center;
   }
   .fh-visual {
     background: linear-gradient(135deg, #0f172a, #1e3a5f);
     border-radius: var(--radius);
-    padding: 40px 32px;
+    padding: 22px 32px;
     position: relative;
     overflow: hidden;
     min-height: 380px;
@@ -437,11 +437,11 @@
   .fh-visual::before {
     content: '';
     position: absolute; inset: 0;
-    background: radial-gradient(ellipse 70% 60% at 30% 30%, rgba(232,200,74,0.08), transparent 70%);
+    background: radial-gradient(ellipse 70% 60% at 30% 30%, rgba(198, 161, 91,0.08), transparent 70%);
   }
   .fh-visual-icon {
     position: absolute; top: 40px; left: 40px;
-    font-size: 80px; color: rgba(232,200,74,0.12);
+    font-size: 80px; color: rgba(198, 161, 91,0.12);
   }
   .fh-visual h3 {
     font-family: 'Bebas Neue', sans-serif;
@@ -453,7 +453,7 @@
   .fh-visual p { color: rgba(255,255,255,0.6); font-size: 13.5px; line-height: 1.65; position: relative; z-index: 1; }
   .fh-mini-cards {
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-    margin-top: 20px; position: relative; z-index: 1;
+    margin-top: 16px; position: relative; z-index: 1;
   }
   .fh-mini {
     background: rgba(255,255,255,0.06);
@@ -464,7 +464,7 @@
   }
   .fh-mini i { font-size: 18px; color: var(--accent); }
   .fh-mini span { font-size: 12px; color: rgba(255,255,255,0.7); font-weight: 600; }
-  .fh-content { display: grid; gap: 20px; }
+  .fh-content { display: grid; gap: 16px; }
   .fh-item {
     display: flex; gap: 16px;
     background: var(--white); border: 1px solid var(--border);
@@ -513,11 +513,11 @@
   .sv-cta {
     background: linear-gradient(130deg, #111827 60%, #1e293b);
     border-radius: 24px;
-    padding: 60px 48px;
+    padding: 27px 48px;
     text-align: center;
     position: relative;
     overflow: hidden;
-    margin: 0 20px 80px;
+    margin: 0 20px 36px;
     max-width: 1200px;
     margin-left: auto; margin-right: auto;
   }
@@ -525,7 +525,7 @@
     content: '';
     position: absolute; top: -60px; right: -60px;
     width: 260px; height: 260px;
-    background: radial-gradient(circle, rgba(232,200,74,0.14), transparent 65%);
+    background: radial-gradient(circle, rgba(198, 161, 91,0.14), transparent 65%);
     border-radius: 50%;
   }
   .sv-cta::after {
@@ -543,7 +543,7 @@
   }
   .sv-cta h2 span { color: var(--accent); }
   .sv-cta p {
-    color: rgba(255,255,255,0.6); max-width: 500px; margin: 0 auto 32px;
+    color: rgba(255,255,255,0.6); max-width: 500px; margin: 0 auto 21px;
     font-size: 15px; line-height: 1.7;
     position: relative; z-index: 1;
   }
@@ -558,12 +558,12 @@
     background: var(--white);
     border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
-    padding: 32px 20px;
+    padding: 21px 20px;
   }
   .trust-inner {
     max-width: 900px; margin: 0 auto;
     display: flex; align-items: center; justify-content: center;
-    gap: 40px; flex-wrap: wrap;
+    gap: 22px; flex-wrap: wrap;
   }
   .trust-item {
     display: flex; align-items: center; gap: 10px;
@@ -580,8 +580,8 @@
     }
     .footer-grid {
       width: min(1180px, calc(100% - 32px)); margin: 0 auto;
-      padding: 60px 0 36px;
-      display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 32px;
+      padding: 27px 0 23px;
+      display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 21px;
     }
     .footer-brand { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 3px; color: var(--accent); margin-bottom: 12px; }
     .footer p, .footer li { color: rgba(255,255,255,0.6); font-size: 13px; line-height: 1.9; }
@@ -600,7 +600,7 @@
     .socials a:hover { border-color: var(--accent); color: var(--accent); }
     .copyright {
       width: min(1180px, calc(100% - 32px)); margin: 0 auto;
-      padding: 18px 0 32px; border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 18px 0 21px; border-top: 1px solid rgba(255,255,255,0.08);
       color: rgba(255,255,255,0.4); font-size: 12px; font-family: 'DM Mono', monospace;
     }
 
@@ -619,7 +619,7 @@
   @media (max-width: 1024px) {
     .services-grid { grid-template-columns: repeat(2, 1fr); }
     .cat-grid { grid-template-columns: repeat(2, 1fr); }
-    .hiw-steps { grid-template-columns: repeat(2, 1fr); gap: 30px; }
+    .hiw-steps { grid-template-columns: repeat(2, 1fr); gap: 20px; }
     .hiw-steps::before { display: none; }
     .pricing-grid { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; }
     .pricing-card.featured { transform: none; }
@@ -631,17 +631,17 @@
     .services-grid { grid-template-columns: 1fr; }
     .cat-grid { grid-template-columns: repeat(2, 1fr); }
     .test-grid { grid-template-columns: 1fr; }
-    .sv-cta { padding: 40px 24px; margin: 0 14px 60px; }
+    .sv-cta { padding: 22px 24px; margin: 0 14px 27px; }
     .contact-strip { grid-template-columns: 1fr; }
-    .trust-inner { gap: 20px; }
+    .trust-inner { gap: 16px; }
     .hiw-steps { grid-template-columns: 1fr; }
     .sv-stats { flex-direction: column; }
     .sv-stat { border-right: none; border-bottom: 1px solid var(--border); }
     .sv-stat:last-child { border-bottom: none; }
   }
   @media (max-width: 480px) {
-    .sv-hero { padding: 100px 14px 70px; }
-    .sv-sec { padding: 60px 14px; }
+    .sv-hero { padding: 84px 14px 68px; }
+    .sv-sec { padding: 27px 14px; }
   }
 </style>
 {% endblock %}
@@ -668,22 +668,22 @@
   </div>
 
   <!-- Stats Strip -->
-  <div class="sv-wrap" style="margin-top: 56px;">
+  <div class="sv-wrap" style="margin-top: 31px;">
     <div class="sv-stats">
       <div class="sv-stat">
-        <strong>{{ stats.total_cars|default:"500+" }}</strong>
+        <strong>{{ stats.total_cars }}</strong>
         <span>Cars Listed</span>
       </div>
       <div class="sv-stat">
-        <strong>{{ stats.total_bookings|default:"1,200+" }}</strong>
+        <strong>{{ stats.total_bookings }}</strong>
         <span>Bookings Made</span>
       </div>
       <div class="sv-stat">
-        <strong>{{ stats.total_customers|default:"8,000+" }}</strong>
+        <strong>{{ stats.total_customers }}</strong>
         <span>Happy Customers</span>
       </div>
       <div class="sv-stat">
-        <strong>{{ stats.provinces|default:"5" }}</strong>
+        <strong>{{ stats.provinces }}</strong>
         <span>Provinces Covered</span>
       </div>
     </div>
@@ -839,10 +839,10 @@
 <section class="sv-sec hiw-bg" id="how-it-works">
   <div class="sv-wrap">
     <div class="sv-sec-hd">
-      <div class="tag tag-gold" style="border: 1px solid rgba(232,200,74,0.3); background: rgba(232,200,74,0.08); color: var(--accent);">
+      <div class="tag tag-gold" style="border: 1px solid rgba(198, 161, 91,0.3); background: rgba(198, 161, 91,0.08); color: var(--accent);">
         <i class="fas fa-arrows-spin"></i> The Process
       </div>
-      <h2 style="color: #fff;">How It <em>Works</em></h2>
+      <h2 style="color: #fff;">How It <em style="color: var(--accent)">Works</em></h2>
       <p style="color: rgba(255,255,255,0.55);">From browsing to driving — four simple steps to get you behind the wheel of your dream car.</p>
     </div>
 
@@ -896,42 +896,42 @@
       <a href="{% url 'homepage:car_list' %}?fuel=petrol" class="cat-card">
         <div class="cat-icon bg-gold"><i class="fas fa-car" style="color: var(--accent-dark);"></i></div>
         <div class="cat-name">Sedans & Saloons</div>
-        <div class="cat-count">{{ category_counts.sedans|default:"40+" }} Available</div>
+        <div class="cat-count">{{ category_counts.sedans }} Available</div>
       </a>
       <a href="{% url 'homepage:car_list' %}?drive=4wd" class="cat-card">
         <div class="cat-icon" style="background: var(--teal-light);"><i class="fas fa-truck-monster" style="color: var(--teal);"></i></div>
         <div class="cat-name">SUVs & 4WD</div>
-        <div class="cat-count">{{ category_counts.suvs|default:"80+" }} Available</div>
+        <div class="cat-count">{{ category_counts.suvs }} Available</div>
       </a>
       <a href="{% url 'homepage:car_list' %}?transmission=automatic" class="cat-card">
         <div class="cat-icon" style="background: var(--blue-light);"><i class="fas fa-van-shuttle" style="color: var(--blue);"></i></div>
         <div class="cat-name">Vans & Minibuses</div>
-        <div class="cat-count">{{ category_counts.vans|default:"25+" }} Available</div>
+        <div class="cat-count">{{ category_counts.vans }} Available</div>
       </a>
       <a href="{% url 'homepage:car_list' %}?fuel=hybrid" class="cat-card">
         <div class="cat-icon" style="background: #d1fae5;"><i class="fas fa-leaf" style="color: var(--green);"></i></div>
         <div class="cat-name">Hybrids & Electric</div>
-        <div class="cat-count">{{ category_counts.hybrids|default:"30+" }} Available</div>
+        <div class="cat-count">{{ category_counts.hybrids }} Available</div>
       </a>
       <a href="{% url 'homepage:car_list' %}?featured=on" class="cat-card">
         <div class="cat-icon" style="background: var(--purple-light);"><i class="fas fa-gem" style="color: var(--purple);"></i></div>
         <div class="cat-name">Premium & Luxury</div>
-        <div class="cat-count">{{ category_counts.luxury|default:"15+" }} Available</div>
+        <div class="cat-count">{{ category_counts.luxury }} Available</div>
       </a>
       <a href="{% url 'homepage:car_list' %}?transmission=manual" class="cat-card">
         <div class="cat-icon" style="background: var(--orange-light);"><i class="fas fa-truck-pickup" style="color: var(--orange);"></i></div>
         <div class="cat-name">Pickups & Trucks</div>
-        <div class="cat-count">{{ category_counts.trucks|default:"20+" }} Available</div>
+        <div class="cat-count">{{ category_counts.trucks }} Available</div>
       </a>
       <a href="{% url 'homepage:car_list' %}?negotiable=on" class="cat-card">
         <div class="cat-icon" style="background: var(--pink-light);"><i class="fas fa-tags" style="color: var(--pink);"></i></div>
         <div class="cat-name">Negotiable Deals</div>
-        <div class="cat-count">{{ category_counts.negotiable|default:"60+" }} Available</div>
+        <div class="cat-count">{{ category_counts.negotiable }} Available</div>
       </a>
       <a href="{% url 'homepage:car_list' %}?sort=newest" class="cat-card">
         <div class="cat-icon" style="background: var(--indigo-light);"><i class="fas fa-bolt" style="color: var(--indigo);"></i></div>
         <div class="cat-name">New Arrivals</div>
-        <div class="cat-count">{{ category_counts.new|default:"12" }} This Week</div>
+        <div class="cat-count">{{ category_counts.new }} This Week</div>
       </a>
     </div>
   </div>
@@ -1025,7 +1025,7 @@
           <li class="has"><i class="fas fa-check-circle"></i> Read reviews & comments</li>
           <li class="has"><i class="fas fa-check-circle"></i> Contact via WhatsApp</li>
           <li class="no"><i class="fas fa-times-circle"></i> Save to wishlist</li>
-          <li class="no"><i class="fas fa-times-circle"></i> Book or schedule visit</li>
+          <li><i class="fas fa-check-circle"></i> Book, schedule a visit and pay</li>
         </ul>
         <a href="{% url 'homepage:car_list' %}" class="plan-btn">Browse Cars <i class="fas fa-arrow-right" style="font-size:11px;"></i></a>
       </div>
@@ -1069,7 +1069,7 @@
     </div>
 
     <!-- Scheduling fee note -->
-    <div style="text-align: center; margin-top: 28px; padding: 16px 20px; background: var(--accent-light); border-radius: 10px; border: 1px solid rgba(232,200,74,0.4); max-width: 640px; margin-left: auto; margin-right: auto;">
+    <div style="text-align: center; margin-top: 18px; padding: 16px 20px; background: var(--accent-light); border-radius: 10px; border: 1px solid rgba(198, 161, 91,0.4); max-width: 640px; margin-left: auto; margin-right: auto;">
       <p style="font-size: 13px; color: var(--text);">
         <i class="fas fa-info-circle" style="color: var(--accent-dark); margin-right: 6px;"></i>
         <strong>Visit Scheduling Fee:</strong> A small fee default <strong>{{ site.default_scheduling_fee|default:"4,000" }} RWF</strong> may apply when scheduling a car visit. This varies per listing and is clearly shown before you confirm.
@@ -1149,7 +1149,7 @@
     <div class="faq-grid">
       <div class="faq-item">
         <div class="faq-q"><span><i class="fas fa-circle-dot" style="color:var(--accent-dark); margin-right:8px;"></i>How do I book a car?</span><i class="fas fa-plus"></i></div>
-        <div class="faq-a">Browse our listings, select a car you like, and click "Book Now". Fill in your details, choose full or half payment, select your preferred payment method (MTN MoMo, Airtel Money, bank transfer, or cash), and submit. Your booking number is issued instantly and our team follows up within hours.</div>
+        <div class="faq-a">Browse our listings, select a car you like, and click "Book Now". Fill in your details, choose full or half payment, and submit. On the payment page, choose MTN MoMo, Airtel Money, bank transfer or cash, send the money, and enter your transaction ID. Your booking is confirmed when the ID matches the payment we received.</div>
       </div>
       <div class="faq-item">
         <div class="faq-q"><span><i class="fas fa-circle-dot" style="color:var(--accent-dark); margin-right:8px;"></i>What is the scheduling fee?</span><i class="fas fa-plus"></i></div>
@@ -1169,7 +1169,7 @@
       </div>
       <div class="faq-item">
         <div class="faq-q"><span><i class="fas fa-circle-dot" style="color:var(--accent-dark); margin-right:8px;"></i>Can I cancel a booking or visit?</span><i class="fas fa-plus"></i></div>
-        <div class="faq-a">Visit schedules can be deleted directly from your profile. For booking cancellations, please contact our support team through the ticket system. Refund eligibility depends on the booking status and payment stage — our team will guide you through the process.</div>
+        <div class="faq-a">Visit schedules can be deleted directly from your profile. For booking cancellations, cancel an unpaid booking from its page, or open a ticket on the Support page in your account. Refund eligibility depends on the booking status and payment stage — our team will guide you through the process.</div>
       </div>
       <div class="faq-item">
         <div class="faq-q"><span><i class="fas fa-circle-dot" style="color:var(--accent-dark); margin-right:8px;"></i>Which provinces do you cover?</span><i class="fas fa-plus"></i></div>
@@ -1196,7 +1196,7 @@
 </div>
 
 <!-- ══════════ CTA ══════════ -->
-<section style="padding: 80px 20px 0;">
+<section style="padding: 36px 20px 0;">
   <div class="sv-cta">
     <h2>Ready to Find Your <span>Next Car?</span></h2>
     <p>Join hundreds of Rwandans who found their perfect vehicle through {{ site_name }}. It's free to sign up and free to browse.</p>
