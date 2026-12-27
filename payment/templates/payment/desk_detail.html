@@ -1,0 +1,52 @@
+{% extends "homepage/base.html" %}
+{% load humanize %}
+{% block title %}Payment {{ payment.payment_number }} | {{ site_name }}{% endblock %}
+{% block extra_css %}{% include "payment/_style.html" %}{% endblock %}
+{% block content %}
+<main class="detail-shell">
+  {% include "payment/_messages.html" %}
+  <div class="hero">
+    <section class="card">
+      <div class="eyebrow">Payment check</div><h1>{{ payment.payment_number }}</h1>
+      <div class="pill {{ payment.stage }}">{{ payment.stage_label }}</div>
+      <dl>
+        <div class="kv"><dt>Customer</dt><dd>{{ payment.customer.full_name }}, {{ payment.customer.phone }}</dd></div>
+        <div class="kv"><dt>For</dt><dd>{{ payment.get_purpose_display }}
+          {% if payment.booking %}<a class="link" href="{% url 'homepage:booking_detail' payment.booking.pk %}">{{ payment.booking.booking_number }}</a>
+          {% elif payment.schedule %}<a class="link" href="{% url 'homepage:schedule_detail' payment.schedule.pk %}">{{ payment.schedule.schedule_number }}</a>{% endif %}</dd></div>
+        <div class="kv"><dt>Customer's transaction ID</dt><dd>{{ payment.transaction_id|default:"Not entered yet" }}</dd></div>
+        {% if payment.receipt_image %}<div class="kv"><dt>Old screenshot</dt><dd><a class="link" href="{{ payment.receipt_image.url }}" target="_blank" rel="noopener">Open</a></dd></div>{% endif %}
+        {% if receipt %}<div class="kv"><dt>Matched with</dt><dd>{{ receipt.transaction_id }}, {{ receipt.amount|floatformat:0|intcomma }} RWF, entered by {{ receipt.entered_by.full_name }}</dd></div>{% endif %}
+        {% if payment.failure_reason %}<div class="kv"><dt>Reason</dt><dd>{{ payment.failure_reason }}</dd></div>{% endif %}
+      </dl>
+      <div class="actions"><a class="btn-link btn-secondary" href="{% url 'payment:desk' %}">Back to payments desk</a></div>
+    </section>
+    <aside class="card"><div class="muted">Amount due</div><div class="summary-value">{{ payment.amount|floatformat:0|intcomma }} RWF</div>
+      <p class="muted">{{ payment.get_payment_method_display }}</p>
+      {% if refund %}<div class="note warning"><strong>Refund due.</strong> Record it on the payments desk.</div>{% endif %}
+      {% if payment.status == "pending" and payment.payment_method == "cash" %}
+      <form method="post" action="{% url 'homepage:confirm_payment_dashboard' payment.pk %}" onsubmit="return confirm('Confirm that you received this cash?')">{% csrf_token %}<button class="btn-link btn-primary btn-wide">Cash received</button></form>
+      {% endif %}</aside>
+  </div>
+  <div class="stack">
+  {% if payment.status == "pending" %}
+  {% if payment.payment_method != "cash" %}<section class="card">
+    <h2 class="section-title">Enter the money you received</h2>
+    <p class="muted">Type the ID from the company's own SMS or bank statement, not the one the customer entered above.</p>
+    <form method="post" class="form-row">{% csrf_token %}
+      <div class="field"><label for="method">Received by</label><input type="hidden" name="method" value="{{ payment.payment_method }}"><input id="method" value="{{ payment.get_payment_method_display }}" disabled></div>
+      <div class="field"><label for="txid">Transaction ID</label><input id="txid" name="transaction_id" required maxlength="80" autocomplete="off"><small>MTN starts with TxId: and Airtel with *165* TID MP</small></div>
+      <div class="field"><label for="amount">Amount (RWF)</label><input id="amount" name="amount" type="number" min="1" required></div>
+      <div class="field"><label for="note">Note (optional)</label><input id="note" name="note" maxlength="160"></div>
+      <button class="btn-link btn-primary">Save</button>
+    </form>
+  </section>{% endif %}
+  <section class="card"><h2 class="section-title">Reject this payment</h2>
+    <form method="post" action="{% url 'payment:reject' payment.pk %}">{% csrf_token %}<div class="field"><label for="reason">Reason for the customer</label><input id="reason" name="reason" maxlength="255" required></div><button class="btn-link btn-danger">Reject payment</button></form></section>
+  {% endif %}
+  <section class="card"><h2 class="section-title">History</h2>
+    {% for e in events %}<div class="kv"><dt>{{ e.created_at|date:"d M Y, H:i" }}</dt><dd>{{ e.action_label }} by {{ e.actor_name }}{% if e.transaction_id %} ({{ e.transaction_id }}){% endif %}{% if e.note %}<div class="muted" style="font-weight:400">{{ e.note }}</div>{% endif %}</dd></div>
+    {% empty %}<p class="muted">No steps recorded yet.</p>{% endfor %}</section>
+  </div>
+</main>
+{% endblock %}

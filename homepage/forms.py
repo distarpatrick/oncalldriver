@@ -307,12 +307,6 @@ class BookingForm(forms.Form):
         ('full', 'Full Payment'),
         ('half', 'Half Payment (50%)'),
     ]
-    PAYMENT_METHOD_CHOICES = [
-        ('mtn_momo', 'MTN Mobile Money'),
-        ('airtel_money', 'Airtel Money'),
-        ('bank_transfer', 'Bank Transfer'),
-        ('cash', 'Cash (In Person)'),
-    ]
 
     full_name = forms.CharField(
         max_length=150,
@@ -340,19 +334,6 @@ class BookingForm(forms.Form):
         widget=forms.RadioSelect(attrs={'class': 'payment-radio'}),
         initial='full',
     )
-    payment_method = forms.ChoiceField(
-        choices=PAYMENT_METHOD_CHOICES,
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
-    payment_receipt = forms.ImageField(
-        required=False,
-        widget=forms.ClearableFileInput(attrs={
-            'class': 'form-input',
-            'accept': 'image/*',
-        }),
-        label='Upload payment screenshot',
-        help_text='Upload your MTN, bank transfer, or mobile money receipt to help staff verify payment faster.',
-    )
     notes = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={
@@ -376,11 +357,6 @@ class VisitScheduleForm(forms.Form):
     Form for customers to schedule a physical visit to see a car.
     Multiple customers can schedule visits to the same car simultaneously.
     """
-    PAYMENT_METHOD_CHOICES = [
-        ('mtn_momo', 'MTN Mobile Money'),
-        ('airtel_money', 'Airtel Money'),
-        ('cash', 'Cash'),
-    ]
 
     full_name = forms.CharField(
         max_length=150,
@@ -414,10 +390,6 @@ class VisitScheduleForm(forms.Form):
             'class': 'form-input',
             'placeholder': 'Where you\'d like to meet',
         })
-    )
-    fee_payment_method = forms.ChoiceField(
-        choices=PAYMENT_METHOD_CHOICES,
-        widget=forms.Select(attrs={'class': 'form-select'}),
     )
     notes = forms.CharField(
         required=False,
@@ -607,6 +579,9 @@ class SiteSettingsForm(forms.ModelForm):
             'whatsapp_number',
             'payment_phone',
             'payment_mtn_code',
+            'payment_airtel_code',
+            'payment_bank_name',
+            'payment_wait_minutes',
             'payment_account',
             'payment_account_name',
             'default_scheduling_fee',
@@ -645,6 +620,19 @@ class SiteSettingsForm(forms.ModelForm):
             'payment_mtn_code': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': '1159490'
+            }),
+            'payment_bank_name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g., Bank of Kigali'
+            }),
+            'payment_airtel_code': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Airtel Money pay code or number'
+            }),
+            'payment_wait_minutes': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'max': '60'
             }),
             'payment_account': forms.TextInput(attrs={
                 'class': 'form-control',

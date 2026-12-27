@@ -4,8 +4,7 @@
 {% block title %}Site Settings - {{ site_name }}{% endblock %}
 
 {% block extra_css %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Jost:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'vendor/fonts-settings.css' %}">
 <style>
 :root {
   --ivory:       #f7f3ed;
@@ -13,11 +12,11 @@
   --parchment:   #e8e0d0;
   --linen:       #d8cfbf;
   --stone:       #c4b99e;
-  --taupe:       #9a8e7a;
+  --taupe:       #6b604e;
   --umber:       #5c5244;
   --espresso:    #2e2620;
   --ink:         #1a1410;
-  --copper:      #b8722a;
+  --copper:      #955a1d;
   --copper-lt:   #d4924e;
   --copper-pale: rgba(184,114,42,0.10);
   --sage:        #4d7358;
@@ -56,7 +55,7 @@ body::after{
 .pg-wrap {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 48px 32px 80px;
+  padding: 84px 32px 36px;
 }
 
 /* ═══ PAGE HEADER ═══ */
@@ -64,10 +63,10 @@ body::after{
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 40px;
-  padding-bottom: 28px;
+  margin-bottom: 22px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--border-md);
-  gap: 20px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 .pg-header-left {}
@@ -127,7 +126,7 @@ body::after{
 .settings-layout {
   display: grid;
   grid-template-columns: 220px 1fr;
-  gap: 28px;
+  gap: 18px;
   align-items: start;
 }
 
@@ -192,14 +191,14 @@ body::after{
   border-radius: var(--r);
   box-shadow: var(--sh-sm);
   overflow: hidden;
-  margin-bottom: 24px;
+  margin-bottom: 19px;
 }
 .s-card:last-child { margin-bottom: 0; }
 .s-card-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 20px 26px;
+  padding: 16px 26px;
   background: var(--ivory-deep);
   border-bottom: 1px solid var(--border-md);
 }
@@ -227,11 +226,11 @@ body::after{
   color: var(--taupe);
   margin-top: 1px;
 }
-.s-card-body { padding: 28px 26px; }
+.s-card-body { padding: 18px 26px; }
 
 /* ═══ FORM ELEMENTS ═══ */
-.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.form-grid-1 { display: grid; grid-template-columns: 1fr; gap: 20px; }
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid-1 { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .form-group { display: flex; flex-direction: column; gap: 6px; }
 .form-label {
   font-family: var(--f-mono);
@@ -289,14 +288,14 @@ body::after{
 }
 
 /* ═══ DIVIDER ═══ */
-.s-divider { height: 1px; background: var(--border-md); margin: 24px 0; }
+.s-divider { height: 1px; background: var(--border-md); margin: 19px 0; }
 
 /* ═══ LOGO / IMAGE PREVIEW ═══ */
 .img-preview-box {
   background: var(--ivory-deep);
   border: 1.5px dashed var(--border-str);
   border-radius: var(--r-sm);
-  padding: 20px;
+  padding: 16px;
   text-align: center;
   min-height: 120px;
   display: flex;
@@ -312,7 +311,7 @@ body::after{
   border-radius: 6px;
 }
 .img-preview-box .no-img {
-  color: var(--stone);
+  color: var(--taupe);
   font-family: var(--f-mono);
   font-size: 11px;
   letter-spacing: 1px;
@@ -367,7 +366,7 @@ body::after{
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 16px;
   line-height: 1.6;
 }
 .info-banner i { margin-top: 1px; flex-shrink: 0; }
@@ -400,7 +399,7 @@ body::after{
 .si-yt { background: rgba(255,0,0,0.10); color: #ff0000; }
 
 /* ═══ STAT CHIPS ═══ */
-.stat-chips { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+.stat-chips { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 19px; }
 .stat-chip {
   background: #fff;
   border: 1px solid var(--border-md);
@@ -410,7 +409,7 @@ body::after{
   min-width: 140px;
   box-shadow: var(--sh-sm);
 }
-.stat-chip-label { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: 2px; text-transform: uppercase; color: var(--stone); margin-bottom: 6px; }
+.stat-chip-label { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: 2px; text-transform: uppercase; color: var(--taupe); margin-bottom: 6px; }
 .stat-chip-value { font-family: var(--f-disp); font-size: 26px; font-weight: 700; color: var(--copper); line-height: 1; }
 .stat-chip-unit { font-family: var(--f-mono); font-size: 11px; color: var(--taupe); margin-top: 2px; }
 
@@ -420,8 +419,8 @@ body::after{
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 28px;
-  margin-top: 28px;
+  padding-top: 18px;
+  margin-top: 18px;
   border-top: 1px solid var(--border-md);
 }
 .btn-save {
@@ -441,7 +440,7 @@ body::after{
   letter-spacing: 0.2px;
 }
 .btn-save:hover { background: var(--copper); transform: translateY(-1px); box-shadow: var(--sh-md); }
-.btn-cancel-note { font-size: 12px; color: var(--stone); font-family: var(--f-mono); }
+.btn-cancel-note { font-size: 12px; color: var(--taupe); font-family: var(--f-mono); }
 
 /* ═══ TOAST ═══ */
 .toast-container { position: fixed; bottom: 28px; right: 28px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
@@ -468,8 +467,8 @@ body::after{
   .pg-title { font-size: 32px; }
 }
 @media (max-width: 600px) {
-  .pg-wrap { padding: 28px 16px 60px; }
-  .s-card-body { padding: 20px 18px; }
+  .pg-wrap { padding: 84px 16px 27px; }
+  .s-card-body { padding: 16px 18px; }
 }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--ivory); }
@@ -609,7 +608,7 @@ body::after{
               </div>
             </div>
             <div class="s-card-body">
-              <div class="form-group" style="margin-bottom:20px">
+              <div class="form-group" style="margin-bottom:16px">
                 <label class="form-label"><i class="fas fa-eye" aria-hidden="true"></i> Current Banner</label>
                 <div class="img-preview-box" style="min-height:180px">
                   {% if site_settings.hero_banner %}
@@ -738,6 +737,33 @@ body::after{
                   {{ form.payment_mtn_code }}
                   {% if form.payment_mtn_code.errors %}<div class="error-text">{{ form.payment_mtn_code.errors }}</div>{% endif %}
                   <div class="help-text">Code customers should enter for MTN Mobile Money payments</div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="{{ form.payment_airtel_code.id_for_label }}">
+                    <i class="fas fa-hashtag" aria-hidden="true"></i> Airtel Money Code
+                  </label>
+                  {{ form.payment_airtel_code }}
+                  {% if form.payment_airtel_code.errors %}<div class="error-text">{{ form.payment_airtel_code.errors }}</div>{% endif %}
+                  <div class="help-text">Leave empty to turn Airtel Money off</div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="{{ form.payment_wait_minutes.id_for_label }}">
+                    <i class="fas fa-clock" aria-hidden="true"></i> Waiting Time (minutes)
+                  </label>
+                  {{ form.payment_wait_minutes }}
+                  {% if form.payment_wait_minutes.errors %}<div class="error-text">{{ form.payment_wait_minutes.errors }}</div>{% endif %}
+                  <div class="help-text">Time finance has to check before the customer enters a transaction ID</div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="{{ form.payment_bank_name.id_for_label }}">
+                    <i class="fas fa-university" aria-hidden="true"></i> Bank Name
+                  </label>
+                  {{ form.payment_bank_name }}
+                  {% if form.payment_bank_name.errors %}<div class="error-text">{{ form.payment_bank_name.errors }}</div>{% endif %}
+                  <div class="help-text">Bank of the account below, shown when a customer pays by bank</div>
                 </div>
 
                 <div class="form-group">

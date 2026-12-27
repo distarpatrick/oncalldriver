@@ -1,4 +1,5 @@
 {% extends "homepage/base.html" %}
+{% load humanize %}
 
 {% block title %}Visit {{ schedule.schedule_number }} | {{ site_name }}{% endblock %}
 
@@ -10,10 +11,10 @@
     --card-soft: #edf5fb;
     --border: #d8e4ee;
     --text: #173042;
-    --muted: #637b8f;
-    --blue: #3188b0;
-    --green: #1f9d76;
-    --gold: #d69433;
+    --muted: #4c6172;
+    --blue: #236c8e;
+    --green: #0f7350;
+    --gold: #C6A15B;
     --red: #cb6464;
     --radius: 18px;
   }
@@ -27,16 +28,16 @@
   }
   .detail-shell {
     max-width: 1180px;
-    margin: 104px auto 48px;
-    padding: 0 20px 40px;
+    margin: 84px auto 26px;
+    padding: 0 20px 22px;
   }
   .hero, .grid {
     display: grid;
-    gap: 20px;
+    gap: 16px;
   }
   .hero {
     grid-template-columns: 1.5fr 1fr;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -45,7 +46,7 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 22px;
+    padding: 18px;
     box-shadow: 0 18px 45px rgba(23, 48, 66, 0.12);
   }
   .eyebrow {
@@ -68,7 +69,7 @@
   }
   .visit-time {
     margin-top: 14px;
-    color: var(--gold);
+    color: #7a5d28;
     font-size: 1.2rem;
     font-weight: 800;
   }
@@ -81,7 +82,7 @@
     font-weight: 700;
     margin-top: 12px;
   }
-  .pill.pending, .pill.rescheduled { background: rgba(242, 193, 78, 0.12); color: var(--gold); }
+  .pill.pending, .pill.rescheduled { background: rgba(198, 161, 91, 0.12); color: #7a5d28; }
   .pill.confirmed, .pill.visited, .pill.purchased { background: rgba(53, 201, 138, 0.12); color: var(--green); }
   .pill.cancelled, .pill.no_show { background: rgba(255, 114, 114, 0.12); color: var(--red); }
   .section-title {
@@ -154,7 +155,7 @@
   }
   .btn-primary {
     background: var(--blue);
-    color: #f8fcff;
+    color: #14110a;
   }
   .btn-secondary {
     border: 1px solid var(--border);
@@ -185,6 +186,7 @@
 
 {% block content %}
 <div class="detail-shell">
+  {% include "payment/_messages.html" %}
   <div class="hero">
     <section class="card">
       <div class="eyebrow">{% if is_staff_view %}Staff Visit Review{% else %}Visit Schedule{% endif %}</div>
@@ -214,7 +216,7 @@
     <aside class="card">
       <div class="section-title">Visit Fee</div>
       <div class="muted">Scheduling fee</div>
-      <div style="font-size:2rem;font-weight:800;color:var(--gold);margin:6px 0 12px;">{{ schedule.scheduling_fee|floatformat:0 }} RWF</div>
+      <div style="font-size:2rem;font-weight:800;color:#7a5d28;margin:6px 0 12px;">{{ schedule.scheduling_fee|floatformat:0|intcomma }} RWF</div>
       <dl>
         <div class="kv">
           <dt>Fee paid</dt>
@@ -246,7 +248,7 @@
         </div>
         <div class="kv">
           <dt>Email</dt>
-          <dd>{{ schedule.customer.email|default:"Not provided" }}</dd>
+          <dd>{{ schedule.customer.contact_email }}</dd>
         </div>
         <div class="kv">
           <dt>Phone</dt>
@@ -278,14 +280,18 @@
             <div>
               <strong>{{ p.payment_number }}</strong>
               <div class="muted">{{ p.get_payment_method_display }} · {{ p.get_purpose_display }}</div>
-              <span class="tag">{{ p.get_status_display }}</span>
+              <span class="tag">{{ p.stage_label }}</span>
             </div>
-            <div style="font-size:1.1rem;font-weight:800;color:var(--green);">{{ p.amount|floatformat:0 }} RWF</div>
+            <div style="font-size:1.1rem;font-weight:800;color:var(--green);">{{ p.amount|floatformat:0|intcomma }} RWF</div>
           </div>
           <dl>
             <div class="kv">
               <dt>Phone used</dt>
               <dd>{{ p.phone_number|default:"Not provided" }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Transaction ID</dt>
+              <dd>{{ p.transaction_id|default:"Not entered yet" }}</dd>
             </div>
             <div class="kv">
               <dt>Processed by</dt>
@@ -300,16 +306,6 @@
               <dd>{{ p.paid_at|date:"d M Y, H:i"|default:"Not marked as paid yet" }}</dd>
             </div>
             <div class="kv">
-              <dt>Receipt</dt>
-              <dd>
-                {% if p.receipt_image %}
-                <a href="{{ p.receipt_image.url }}" target="_blank">Open uploaded receipt</a>
-                {% else %}
-                No receipt uploaded
-                {% endif %}
-              </dd>
-            </div>
-            <div class="kv">
               <dt>Invoice</dt>
               <dd>
                 {% if p.invoice %}
@@ -320,6 +316,11 @@
               </dd>
             </div>
           </dl>
+          {% if p.customer_id == request.user.id and p.status == "pending" or p.customer_id == request.user.id and p.status == "failed" %}
+          <div class="actions"><a class="btn-link btn-primary" href="{% url 'payment:pay' p.pk %}">{% if p.stage == "to_pay" %}Pay now{% elif p.status == "failed" %}See why{% else %}Track payment{% endif %}</a></div>
+          {% elif is_finance and p.status == "pending" %}
+          <div class="actions"><a class="btn-link btn-primary" href="{% url 'payment:desk_detail' p.pk %}">Check payment</a></div>
+          {% endif %}
         </article>
         {% endfor %}
       </div>

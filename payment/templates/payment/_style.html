@@ -1,0 +1,261 @@
+{# Same look as homepage/booking_detail.html, plus the few parts only payments need #}
+<style>
+  :root {
+    --bg: #f6f4ec;
+    --card: rgba(255, 252, 245, 0.96);
+    --card-soft: #edf6f3;
+    --border: #d8e3dc;
+    --text: #19323c;
+    --muted: #4f6169;
+    --gold: #C6A15B;
+    --green: #0f7350;
+    --blue: #23707f;
+    --red: #c85b5b;
+    --radius: 18px;
+  }
+  body {
+    background:
+      radial-gradient(circle at top right, rgba(47, 138, 163, 0.16), transparent 30%),
+      radial-gradient(circle at top left, rgba(198, 161, 91, 0.18), transparent 28%),
+      linear-gradient(135deg, #fffdf7 0%, #eef7f3 100%);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .detail-shell {
+    max-width: 1180px;
+    margin: 84px auto 26px;
+    padding: 0 20px 22px;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: 0 18px 45px rgba(40, 67, 74, 0.12);
+  }
+  .eyebrow {
+    color: #7a5d28;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 10px;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.06em;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    line-height: 1;
+  }
+  .subline, .meta, .muted {
+    color: var(--muted);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-top: 12px;
+  }
+  .pill.pending { background: rgba(198, 161, 91, 0.12); color: #7a5d28; }
+  .pill.confirmed, .pill.completed { background: rgba(53, 201, 138, 0.12); color: var(--green); }
+  .pill.cancelled { background: rgba(255, 107, 107, 0.12); color: var(--red); }
+  .summary-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #7a5d28;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .section-title {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .kv {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(25,50,60,0.08);
+  }
+  .kv:last-child {
+    border-bottom: 0;
+  }
+  .kv dt {
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  .kv dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .payment-list {
+    display: grid;
+    gap: 14px;
+  }
+  .payment-item {
+    background: var(--card-soft);
+    border: 1px solid rgba(25,50,60,0.08);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .payment-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .payment-amount {
+    color: var(--green);
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+  .tag {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(47, 138, 163, 0.12);
+    color: var(--blue);
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .btn-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .btn-primary {
+    background: var(--gold);
+    color: #14110a;
+  }
+  .btn-secondary {
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: rgba(255,255,255,0.55);
+  }
+  .notes {
+    white-space: pre-line;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .empty {
+    color: var(--muted);
+    padding: 18px;
+    border: 1px dashed rgba(25,50,60,0.16);
+    border-radius: 14px;
+  }
+  @media (max-width: 900px) {
+    .hero, .grid {
+      grid-template-columns: 1fr;
+    }
+    .kv {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+
+  .detail-shell.narrow { max-width: 680px; }
+  .detail-shell form { margin: 0; }
+  .detail-shell button { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+  .detail-shell .btn-secondary { border: 1px solid var(--border); }
+  .btn-danger { background: rgba(200, 91, 91, 0.12); color: #a03d3d; }
+  .btn-wide { width: 100%; }
+  .detail-shell :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .field { display: grid; gap: 6px; margin-bottom: 14px; }
+  .field label { font-weight: 600; font-size: 0.86rem; }
+  .field input, .field select, .field textarea {
+    width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 12px; font: inherit;
+    border: 1px solid var(--border); background: #fff; color: var(--text); box-sizing: border-box;
+  }
+  .field small { color: var(--muted); }
+  .form-row { display: grid; grid-template-columns: 170px 1.4fr 160px 1fr auto; gap: 12px; align-items: start; }
+  .form-row button { margin-top: 21px; }
+  .detail-shell .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 16px; }
+  .method { width: 100%; padding: 14px; border-radius: 14px; background: var(--card-soft); color: var(--text); border: 2px solid transparent !important; text-align: left; }
+  .method.on { border-color: var(--gold) !important; }
+  .method:disabled { opacity: 0.8; cursor: not-allowed; }
+  .method small { display: block; color: var(--muted); font-weight: 400; }
+  .code-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--card-soft); margin: 10px 0; }
+  .code-box strong { font-size: 1.6rem; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+  /* Payment panel in the colours of the chosen method, laid out like a phone wallet */
+  .mtn_momo { --brand: #ffcb05; --on-brand: #1a1a1a; }
+  .airtel_money { --brand: #c8102e; --on-brand: #fff; }
+  .bank_transfer { --brand: #0b3d7a; --on-brand: #fff; }
+  .cash { --brand: #17704f; --on-brand: #fff; }
+  .method { position: relative; padding-left: 64px; min-height: 66px; }
+  .method.on { border-color: var(--brand) !important; }
+  .method > i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; background: var(--brand); color: var(--on-brand); }
+  .wallet { max-width: 420px; margin: 0 auto; border: 8px solid #17191d; border-radius: 34px; overflow: hidden; background: #fff; color: #1a1a1a; box-shadow: 0 18px 45px rgba(40, 67, 74, 0.2); }
+  .wallet-head { background: var(--brand); color: var(--on-brand); padding: 18px 22px 40px; }
+  .wallet-bar { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; margin-bottom: 16px; }
+  .wallet-bar span { margin-left: auto; font-weight: 600; font-size: 0.8rem; }
+  .wallet-amount { font-size: 2.1rem; font-weight: 800; line-height: 1.2; }
+  .wallet-body { position: relative; margin-top: -22px; padding: 18px; border-radius: 24px 24px 0 0; background: #fff; }
+  .wallet-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 0.78rem; text-align: center; color: #5b6166; }
+  .wallet-steps li { border-top: 4px solid #e3e6e8; padding-top: 6px; }
+  .wallet-steps li.on { border-color: var(--brand); color: #1a1a1a; font-weight: 700; }
+  .wallet-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #eceeef; }
+  .wallet-row span { color: #5b6166; }
+  .wallet-row strong { text-align: right; overflow-wrap: anywhere; }
+  .wallet-row .big { font-size: 1.35rem; letter-spacing: 0.03em; }
+  .wallet .btn-copy { min-height: 36px; padding: 0 14px; border-radius: 999px; background: #eef0f1; color: #1a1a1a; }
+  .wallet .btn-brand { background: var(--brand); color: var(--on-brand); min-height: 50px; border-radius: 14px; margin-top: 18px; }
+  .wallet .timer { color: #1a1a1a; }
+  .wallet p { line-height: 1.6; }
+  .steps { padding-left: 20px; line-height: 1.7; }
+  .steps li { margin-bottom: 14px; }
+  .timer { text-align: center; font-size: 3.2rem; font-weight: 800; color: #7a5d28; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+  .note { padding: 14px 16px; border-radius: 14px; margin-bottom: 16px; line-height: 1.6; background: rgba(47, 138, 163, 0.12); }
+  .note.success { background: rgba(23, 149, 106, 0.13); }
+  .note.warning { background: rgba(198, 161, 91, 0.16); }
+  .note.error { background: rgba(200, 91, 91, 0.14); }
+  .pill.success { background: rgba(23, 149, 106, 0.13); color: var(--green); }
+  .pill.failed { background: rgba(200, 91, 91, 0.14); color: var(--red); }
+  .pill.checking, .pill.sent, .pill.refunded { background: rgba(47, 138, 163, 0.12); color: var(--blue); }
+  .pill.to_pay { background: rgba(198, 161, 91, 0.14); color: #7a5d28; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+  .stack { display: grid; gap: 18px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .filters a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); text-decoration: none; color: var(--text); font-size: 0.86rem; }
+  .filters a.on { background: var(--gold); border-color: var(--gold); color: #14110a; }
+  .table-wrap { overflow-x: auto; }
+  .table-wrap table { width: 100%; border-collapse: collapse; }
+  .table-wrap th { text-align: left; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+  .table-wrap th, .table-wrap td { padding: 11px 10px; border-bottom: 1px solid rgba(25, 50, 60, 0.08); white-space: nowrap; }
+  .table-wrap .pill { margin-top: 0; }
+  .table-wrap a, .link { color: var(--blue); font-weight: 700; }
+  @media (max-width: 900px) {
+    .form-row, .stats { grid-template-columns: 1fr; }
+    .form-row button { margin-top: 0; }
+  }
+  @media (max-width: 480px) { .detail-shell .methods { grid-template-columns: 1fr; } }
+</style>

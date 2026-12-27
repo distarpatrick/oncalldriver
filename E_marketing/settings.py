@@ -31,13 +31,14 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    "homepage",  # before admin, so the site's own password reset pages are used
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    "homepage",
+    'django.contrib.humanize',
     "user",
     "booking",
     "payment",
@@ -91,6 +92,8 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # Take the write lock at the start, so two people cannot verify one payment at the same time
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
     }
 }
 
@@ -119,7 +122,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Kigali'
 
 USE_I18N = True
 
@@ -184,7 +187,19 @@ TWILIO_WHATSAPP_NUMBER = 'whatsapp:+14155238886'
 # Example in production: https://your-domain.com
 SITE_BASE_URL = ''
 
+# Email, for password resets. Without EMAIL_HOST messages are printed in the server window, not sent.
+import os
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'On Call Driver <no-reply@localhost>')
+if not EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
 # Optional: Logging
+(BASE_DIR / 'logs').mkdir(exist_ok=True)   # the log file needs its folder
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,

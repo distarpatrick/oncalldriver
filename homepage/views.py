@@ -65,6 +65,8 @@ from .forms import (CarMediaUploadForm,CarUploadForm,CompanyCarOwnerForm,Custome
     CarCommentForm,
 )
 from .twilio_whatsapp import twilio_whatsapp_service
+from . import insights
+from payment import services as payment_services
 
 
 FALLBACK_SLIDES = [
@@ -197,7 +199,8 @@ def cleanup_expired_visit_schedules():
     active_statuses = ("pending", "confirmed", "rescheduled")
     expired_ids = []
 
-    schedules = VisitSchedule.objects.filter(status__in=active_statuses)
+    schedules = VisitSchedule.objects.filter(status__in=active_statuses).exclude(
+        payments__status="pending", payments__sent_at__isnull=False)  # fee still being checked
     for schedule in schedules.only("id", "visit_date", "visit_time"):
         scheduled_at = datetime.combine(schedule.visit_date, schedule.visit_time)
         if timezone.is_naive(scheduled_at):
@@ -643,36 +646,7 @@ def delete_wishlist(request, wishlist_id):
 @user_passes_test(payment_review_role_required)
 @require_POST
 def confirm_payment(request, payment_id):
-    payment = get_object_or_404(
-        Payment.objects.select_related("booking", "schedule"),
-        id=payment_id,
-    )
-    payment.status = "success"
-    payment.processed_by = request.user
-    payment.failure_reason = ""
-    payment.save(update_fields=["status", "processed_by", "failure_reason", "paid_at"])
-
-    if payment.schedule:
-        payment.schedule.fee_paid = True
-        if payment.schedule.status == "pending":
-            payment.schedule.status = "confirmed"
-        payment.schedule.confirmed_by = request.user
-        payment.schedule.save(update_fields=["fee_paid", "status", "confirmed_by", "updated_at"])
-
-    if payment.booking and payment.booking.status == "pending":
-        payment.booking.status = "confirmed"
-        payment.booking.handled_by = request.user
-        payment.booking.save(update_fields=["status", "handled_by", "updated_at"])
-
-    _ensure_invoice_for_payment(payment, request.user, request=request)
-
-    twilio_sent = twilio_whatsapp_service.send_payment_confirmation(payment, request=request)
-    if not twilio_sent:
-        messages.warning(request, "Payment was confirmed, but the WhatsApp confirmation could not be sent. Please check the Twilio settings and WhatsApp logs.")
-
-    messages.success(request, f"Payment {payment.payment_number} has been confirmed.")
-    return _redirect_after_payment_confirmation(payment, "homepage:profile")
-
+    return _confirm_or_open_desk(request, get_object_or_404(Payment, id=payment_id), "homepage:profile")
 
 
 @login_required
@@ -777,12 +751,7 @@ def car_list(request):
     # ── Text search ──────────────────────────────
     q = request.GET.get("q", "").strip()
     if q:
-        qs = qs.filter(
-            Q(title__icontains=q)
-            | Q(brand__name__icontains=q)
-            | Q(model__icontains=q)
-            | Q(year__icontains=q)
-        )
+        qs = qs.filter(_car_search_filter(q))
 
     # ── Brand ────────────────────────────────────
     brand_name = request.GET.get("brand", "")
@@ -952,6 +921,17 @@ def _search_result_actions_for_user(user, item_type, obj):
     return actions
 
 
+def _car_search_filter(query, *extra_fields):
+    """Every word typed must match the car, in any field, so "toyota 2019" works."""
+    result = Q()
+    for word in query.split():
+        match = Q()
+        for field in ("title", "brand__name", "model", "year", "district", "province", *extra_fields):
+            match |= Q(**{f"{field}__icontains": word})
+        result &= match
+    return result
+
+
 def _build_search_payload(request, query):
     normalized_query = query.strip()
     if len(normalized_query) < 1:
@@ -961,15 +941,7 @@ def _build_search_payload(request, query):
     groups = []
     total = 0
 
-    car_filters = (
-        Q(title__icontains=normalized_query)
-        | Q(model__icontains=normalized_query)
-        | Q(brand__name__icontains=normalized_query)
-        | Q(registration_plate__icontains=normalized_query)
-        | Q(stock_number__icontains=normalized_query)
-        | Q(district__icontains=normalized_query)
-        | Q(province__icontains=normalized_query)
-    )
+    car_filters = _car_search_filter(normalized_query, "registration_plate", "stock_number")
     car_qs = Car.objects.select_related("brand", "owner", "uploaded_by").prefetch_related("photos")
     if not is_staff_search:
         car_qs = car_qs.filter(status__in=("available", "scheduled", "booked"))
@@ -1316,65 +1288,10 @@ def car_comment(request, pk):
 
 @login_required
 def car_booking(request, pk):
-    """
-    Show booking form (GET) and create a Booking + Payment record (POST).
-    Car is hidden from the platform once the booking is confirmed.
-    """
-    car = get_object_or_404(Car, pk=pk)
-
-    if car.status not in ("available", "scheduled"):
-        messages.error(request, "This car is no longer available for booking.")
-        return redirect("homepage:car_detail", pk=pk)
-
-    form = BookingForm(request.POST or None, initial={
-        "full_name": request.user.full_name,
-        "phone":     request.user.phone,
-        "email":     request.user.email,
-    })
-
-    if request.method == "POST" and form.is_valid():
-        cd = form.cleaned_data
-
-        payment_type = cd["payment_type"]
-        total_price  = car.price
-        amount_paid  = total_price if payment_type == "full" else total_price / 2
-
-        # Create Booking
-        booking = Booking.objects.create(
-            car             = car,
-            customer        = request.user,
-            payment_type    = payment_type,
-            total_price     = total_price,
-            amount_paid     = amount_paid,
-            remaining_balance = total_price - amount_paid,
-            driver_needed   = cd.get("driver_needed", False),
-            notes           = cd.get("notes", ""),
-            status          = "confirmed",        # triggers car.mark_as_booked()
-        )
-
-        # Create Payment record
-        Payment.objects.create(
-            booking        = booking,
-            customer       = request.user,
-            amount         = amount_paid,
-            payment_method = cd["payment_method"],
-            purpose        = "full_payment" if payment_type == "full" else "half_payment",
-            phone_number   = cd["phone"],
-            status         = "pending",           # awaits accountant confirmation
-        )
-
-        messages.success(
-            request,
-            f"Booking {booking.booking_number} confirmed! "
-            f"RWF {amount_paid:,.0f} payment is pending verification."
-        )
-        return redirect("homepage:booking_detail", pk=booking.pk)
-
-    context = {
-        "car":  car,
-        "form": form,
-    }
-    return render(request, "homepage/booking_detail.html", context)
+    """Older address of the booking form. The form itself is on the car page."""
+    if request.method == "POST":
+        return book_car(request, pk)
+    return redirect("homepage:car_detail", pk=pk)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1383,63 +1300,10 @@ def car_booking(request, pk):
 
 @login_required
 def car_schedule(request, pk):
-    """
-    Show visit scheduling form (GET) and create a VisitSchedule record (POST).
-    Multiple customers may schedule visits to the same car simultaneously.
-    """
-    car = get_object_or_404(Car, pk=pk)
-
-    if car.status not in ("available", "scheduled"):
-        messages.error(request, "This car is not available for visit scheduling.")
-        return redirect("homepage:car_detail", pk=pk)
-
-    form = VisitScheduleForm(request.POST or None, initial={
-        "full_name": request.user.full_name,
-        "phone":     request.user.phone,
-    })
-
-    if request.method == "POST" and form.is_valid():
-        cd = form.cleaned_data
-
-        schedule = VisitSchedule.objects.create(
-            car           = car,
-            customer      = request.user,
-            visit_date    = cd["visit_date"],
-            visit_time    = cd["visit_time"],
-            district      = cd["district"],
-            location      = f"{cd['district']}, Rwanda",
-            scheduling_fee = car.scheduling_fee,
-            fee_paid      = False,
-            notes         = cd.get("notes", ""),
-            status        = "pending",
-        )
-
-        # Create scheduling-fee Payment record if fee > 0
-        if car.scheduling_fee > 0:
-            Payment.objects.create(
-                schedule       = schedule,
-                customer       = request.user,
-                amount         = car.scheduling_fee,
-                payment_method = cd["fee_payment_method"],
-                purpose        = "scheduling_fee",
-                phone_number   = cd["phone"],
-                status         = "pending",
-            )
-
-        messages.success(
-            request,
-            f"Visit {schedule.schedule_number} scheduled for "
-            f"{schedule.visit_date.strftime('%d %B %Y')} at "
-            f"{schedule.visit_time.strftime('%H:%M')}. "
-            "We will confirm your appointment shortly."
-        )
-        return redirect("homepage:schedule_detail", pk=schedule.pk)
-
-    context = {
-        "car":  car,
-        "form": form,
-    }
-    return render(request, "homepage/schedule_form.html", context)
+    """Older address of the visit form. The form itself is on the car page."""
+    if request.method == "POST":
+        return schedule_visit(request, pk)
+    return redirect("homepage:car_detail", pk=pk)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1462,6 +1326,7 @@ def booking_detail(request, pk):
         "booking": booking,
         "payments": payments,
         "is_staff_view": dashboard_role_required(request.user),
+        "is_finance": payment_review_role_required(request.user),
     }
     return render(request, "homepage/booking_detail.html", context)
 
@@ -1486,6 +1351,7 @@ def schedule_detail(request, pk):
         "schedule": schedule,
         "payments": payments,
         "is_staff_view": dashboard_role_required(request.user),
+        "is_finance": payment_review_role_required(request.user),
     }
     return render(request, "homepage/schedule_detail.html", context)
 
@@ -1499,11 +1365,11 @@ def book_car(request, pk):
     POST — create a Booking record and hide the car from the platform.
     Works for both authenticated and guest users.
     For authenticated users, links the booking to the account.
-    For guests, stores name/phone in the notes field.
+    Guests get a customer record without a password, and pay through their private link.
     Returns JSON when the request is AJAX, redirects otherwise.
     """
     car = get_object_or_404(Car, pk=pk, status__in=("available", "scheduled"))
-    form = BookingForm(request.POST, request.FILES)
+    form = BookingForm(request.POST)
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
     if not form.is_valid():
@@ -1515,24 +1381,35 @@ def book_car(request, pk):
     cd = form.cleaned_data
     payment_type = cd["payment_type"]
     total_price = car.price
-    amount_paid = total_price if payment_type == "full" else total_price * Decimal("0.5")
-    remaining = total_price - amount_paid
+    amount_due = payment_services.whole_rwf(
+        total_price if payment_type == "full" else total_price * Decimal("0.5"))
 
     with transaction.atomic():
         # Resolve customer
         customer = request.user if request.user.is_authenticated else None
 
-        # If guest, we still need a user for FK — use a placeholder approach:
-        # In production, you'd create a guest user or require login.
-        # Here we require login for booking; guests are prompted to sign in.
         if customer is None:
+            try:
+                customer = payment_services.guest_customer(request.session, cd["full_name"], cd["phone"])
+            except payment_services.PaymentError as exc:
+                if is_ajax:
+                    return JsonResponse({"success": False, "errors": {"__all__": [str(exc)]}}, status=400)
+                messages.error(request, str(exc))
+                return redirect("homepage:car_detail", pk=pk)
+
+        # One open booking per car: do not ask the same customer to pay twice
+        unpaid = Payment.objects.filter(
+            booking__car=car, booking__customer=customer, booking__status="pending", status="pending",
+        ).select_related("booking").first()
+        if unpaid:
+            text = (f"You already have booking {unpaid.booking.booking_number} for this car. "
+                    "Pay for it or cancel it from the booking page first.")
+            pay_url = reverse("payment:pay", args=[unpaid.pk])
             if is_ajax:
-                return JsonResponse(
-                    {"success": False, "errors": {"__all__": ["Please sign in to book a car."]}},
-                    status=403,
-                )
-            messages.warning(request, "Please sign in to book a car.")
-            return redirect("accounts:login")
+                return JsonResponse({"success": True, "message": text, "detail_url": pay_url,
+                                     "booking_number": unpaid.booking.booking_number})
+            messages.info(request, text)
+            return redirect(pay_url)
 
         # Create the booking
         booking = Booking.objects.create(
@@ -1540,8 +1417,7 @@ def book_car(request, pk):
             customer=customer,
             payment_type=payment_type,
             total_price=total_price,
-            amount_paid=amount_paid,
-            remaining_balance=remaining,
+            amount_paid=0,   # grows only when finance verifies a payment
             driver_needed=cd.get("driver_needed", False),
             notes=(
                 f"Name: {cd['full_name']} | Phone: {cd['phone']} | Email: {cd.get('email', 'N/A')}\n"
@@ -1551,31 +1427,26 @@ def book_car(request, pk):
         )
 
         # Record the payment
-        Payment.objects.create(
+        payment = Payment.objects.create(
             booking=booking,
             customer=customer,
-            amount=amount_paid,
-            payment_method=cd["payment_method"],
+            amount=amount_due,
+            payment_method=payment_services.default_method(),
             purpose="full_payment" if payment_type == "full" else "half_payment",
             phone_number=cd["phone"],
-            receipt_image=request.FILES.get('payment_receipt'),
             status="pending",   # accountant will verify and mark as success
         )
 
     if is_ajax:
         return JsonResponse({
             "success": True,
-            "message": f"Booking submitted! Booking #{booking.booking_number} is pending payment verification.",
+            "message": f"Booking {booking.booking_number} is saved. Pay now to confirm it.",
             "booking_number": booking.booking_number,
-            "detail_url": reverse("homepage:booking_detail", args=[booking.pk]),
+            "detail_url": reverse("payment:pay", args=[payment.pk]),
         })
 
-    messages.success(
-        request,
-        f"🎉 Booking submitted! Your booking number is {booking.booking_number}. "
-        f"Please upload your payment screenshot and wait for staff verification.",
-    )
-    return redirect("homepage:booking_detail", pk=booking.pk)
+    messages.success(request, f"Booking {booking.booking_number} is saved. Pay now to confirm it.")
+    return redirect("payment:pay", pk=payment.pk)
 
 
 # ──────────────────────────────────────────────
@@ -1600,19 +1471,20 @@ def schedule_visit(request, pk):
 
     cd = form.cleaned_data
 
-    if request.user is None or not request.user.is_authenticated:
-        if is_ajax:
-            return JsonResponse(
-                {"success": False, "errors": {"__all__": ["Please sign in to schedule a visit."]}},
-                status=403,
-            )
-        messages.warning(request, "Please sign in to schedule a visit.")
-        return redirect("homepage:login")
+    customer = request.user
+    if not customer.is_authenticated:
+        try:
+            customer = payment_services.guest_customer(request.session, cd["full_name"], cd["phone"])
+        except payment_services.PaymentError as exc:
+            if is_ajax:
+                return JsonResponse({"success": False, "errors": {"__all__": [str(exc)]}}, status=400)
+            messages.error(request, str(exc))
+            return redirect("homepage:car_detail", pk=pk)
 
     with transaction.atomic():
         schedule = VisitSchedule.objects.create(
             car=car,
-            customer=request.user,
+            customer=customer,
             visit_date=cd["visit_date"],
             visit_time=cd["visit_time"],
             district=cd["district"],
@@ -1621,23 +1493,24 @@ def schedule_visit(request, pk):
             fee_paid=False,   # payment confirmation handled separately by accountant
             notes=(
                 f"Name: {cd['full_name']} | Phone: {cd['phone']}\n"
-                f"Payment method: {cd['fee_payment_method']}\n"
                 f"{cd.get('notes', '')}"
             ).strip(),
             status="pending",
         )
 
         # Record scheduling fee payment intent
+        next_url = reverse("homepage:schedule_detail", args=[schedule.pk])
         if car.scheduling_fee > 0:
-            Payment.objects.create(
+            payment = Payment.objects.create(
                 schedule=schedule,
-                customer=request.user,
+                customer=customer,
                 amount=car.scheduling_fee,
-                payment_method=cd["fee_payment_method"],
+                payment_method=payment_services.default_method(),
                 purpose="scheduling_fee",
                 phone_number=cd["phone"],
                 status="pending",
             )
+            next_url = reverse("payment:pay", args=[payment.pk])
 
     if is_ajax:
         return JsonResponse({
@@ -1647,7 +1520,7 @@ def schedule_visit(request, pk):
                 f"Reference: {schedule.schedule_number}"
             ),
             "schedule_number": schedule.schedule_number,
-            "detail_url": reverse("homepage:schedule_detail", args=[schedule.pk]),
+            "detail_url": next_url,
         })
 
     messages.success(
@@ -1655,7 +1528,7 @@ def schedule_visit(request, pk):
         f"📅 Visit scheduled! Reference: {schedule.schedule_number}. "
         f"We'll confirm your appointment shortly.",
     )
-    return redirect("homepage:schedule_detail", pk=schedule.pk)
+    return redirect(next_url)
 
 
 # ──────────────────────────────────────────────
@@ -1829,6 +1702,27 @@ def _can_access_invoice(user, invoice):
     return invoice.issued_to_id == user.id
 
 
+def _confirm_or_open_desk(request, payment, fallback):
+    """Cash is confirmed here. Other methods need the transaction ID finance received."""
+    if payment.payment_method != "cash":
+        messages.info(request, "Enter the transaction ID and amount you received to verify this payment.")
+        return redirect("payment:desk_detail", pk=payment.pk)
+    base_url = request.build_absolute_uri("/").rstrip("/")
+    try:
+        payment = payment_services.confirm_cash(payment, request.user, request.META.get("REMOTE_ADDR"), base_url)
+    except payment_services.PaymentError as exc:
+        messages.error(request, str(exc))
+        return _redirect_after_payment_confirmation(payment, fallback)
+    from payment.views import after_verified
+    if not after_verified(payment, request.user, request):
+        messages.warning(request, "Payment was confirmed, but the WhatsApp confirmation could not be sent. Please check the Twilio settings and WhatsApp logs.")
+    if payment.refunds.exists():
+        messages.warning(request, f"Payment {payment.payment_number} was received, but there is nothing left to pay for. A refund is due.")
+    else:
+        messages.success(request, f"Payment {payment.payment_number} has been confirmed.")
+    return _redirect_after_payment_confirmation(payment, fallback)
+
+
 def _redirect_after_payment_confirmation(payment, fallback):
     if payment.booking_id:
         return redirect("homepage:booking_detail", pk=payment.booking_id)
@@ -1891,6 +1785,7 @@ def dashboard(request):
     }
     ctx_builder = builders.get(role, _ctx_admin)
     context = ctx_builder(request)
+    context["ov"] = insights.overview(user, insights.period_days(request.GET.get("days")))
     context["dashboard_role"] = role
     context["user"] = user
     context["site_name"] = _get_site_name()
@@ -1899,6 +1794,15 @@ def dashboard(request):
         user=user, is_read=False
     ).count()
     return render(request, "homepage/dashboard.html", context)
+
+
+@login_required
+def dashboard_overview(request):
+    """The overview alone, for changing the period and for the refresh every minute."""
+    if request.user.role not in DASHBOARD_ROLES:
+        return JsonResponse({"error": "Forbidden"}, status=403)
+    return render(request, "homepage/_overview.html", {
+        "ov": insights.overview(request.user, insights.period_days(request.GET.get("days")))})
 
 
 def _get_site_name():
@@ -1967,7 +1871,9 @@ def _ctx_admin(request):
 
     # Recent cars with images
     recent_cars = _cars_with_images(
-        Car.objects.select_related("brand", "uploaded_by").order_by("-created_at")[:10]
+        Car.objects.select_related("brand", "uploaded_by")
+        .exclude(status="inactive")
+        .order_by("-created_at")[:10]
     )
     booked_car_list = _cars_with_images(
         Car.objects.select_related("brand").filter(status="booked").order_by("-updated_at")[:8]
@@ -1988,17 +1894,6 @@ def _ctx_admin(request):
 
     # Audit logs
     audit_logs = AuditLog.objects.select_related("user").order_by("-timestamp")[:20]
-
-    # Monthly revenue chart data (last 6 months)
-    chart_data = _monthly_revenue_chart(6)
-
-    # Booking funnel
-    booking_funnel = {
-        "confirmed":  Booking.objects.filter(status="confirmed").count(),
-        "pending":    Booking.objects.filter(status="pending").count(),
-        "completed":  Booking.objects.filter(status="completed").count(),
-        "cancelled":  Booking.objects.filter(status="cancelled").count(),
-    }
 
     # Refunds pending
     pending_refunds = Refund.objects.filter(status="pending").select_related(
@@ -2039,8 +1934,6 @@ def _ctx_admin(request):
         "recent_messages_page": recent_messages_page,
         "recent_messages": recent_messages_page.object_list,
         # Charts
-        "chart_data_json": json.dumps(chart_data),
-        "booking_funnel": booking_funnel,
         # Flags
         "can_manage_staff": True,
         "can_manage_customers": True,
@@ -2092,14 +1985,6 @@ def _ctx_manager(request):
         .order_by("-total_handled")[:10]
     )
 
-    chart_data = _monthly_revenue_chart(6)
-    booking_status_data = {
-        "confirmed":  Booking.objects.filter(status="confirmed").count(),
-        "pending":    Booking.objects.filter(status="pending").count(),
-        "completed":  Booking.objects.filter(status="completed").count(),
-        "cancelled":  Booking.objects.filter(status="cancelled").count(),
-    }
-
     # Car inventory overview
     car_status_data = {
         "available": Car.objects.filter(status="available").count(),
@@ -2133,8 +2018,6 @@ def _ctx_manager(request):
         "month_revenue_fmt": _format_rwf(month_revenue),
         "marketer_perf": marketer_perf,
         "sales_perf": sales_perf,
-        "chart_data_json": json.dumps(chart_data),
-        "booking_status_data": json.dumps(booking_status_data),
         "car_status_data": json.dumps(car_status_data),
         "total_visits": total_visits,
         "visits_this_month": visits_this_m,
@@ -2229,7 +2112,7 @@ def _ctx_sales(request):
 
     # Unhandled bookings (pending, no handler)
     unhandled = Booking.objects.filter(
-        status="pending", handled_by__isnull=True
+        status__in=("pending", "confirmed"), handled_by__isnull=True
     ).select_related("car", "customer").order_by("-created_at")[:10]
 
     # Recent bookings
@@ -2304,12 +2187,17 @@ def _ctx_accountant(request):
     method_breakdown = Payment.objects.filter(status="success").values(
         "payment_method"
     ).annotate(total=Sum("amount"), count=Count("id")).order_by("-total")
-
-    # Revenue chart
-    chart_data = _monthly_revenue_chart(6)
+    method_names = dict(Payment.PAYMENT_METHOD)
+    method_breakdown = [{**m, "label": method_names.get(m["payment_method"], m["payment_method"])}
+                        for m in method_breakdown]
+    by_purpose = Payment.objects.filter(status="success").aggregate(
+        fees=Sum("amount", filter=Q(purpose="scheduling_fee")),
+        bookings=Sum("amount", filter=~Q(purpose="scheduling_fee")))
 
     return {
         "view": "accountant",
+        "booking_revenue_fmt": _format_rwf(by_purpose["bookings"]),
+        "schedule_revenue_fmt": _format_rwf(by_purpose["fees"]),
         "total_revenue_fmt": _format_rwf(total_revenue),
         "month_revenue_fmt": _format_rwf(month_revenue),
         "pending_total_fmt": _format_rwf(pending_total),
@@ -2321,7 +2209,6 @@ def _ctx_accountant(request):
         "recent_invoices": recent_invoices,
         "unsent_invoices": unsent_invoices,
         "method_breakdown": method_breakdown,
-        "chart_data_json": json.dumps(chart_data),
         "pending_count": pending_payments_qs.count(),
     }
 
@@ -2367,6 +2254,7 @@ def _ctx_inventory(request):
         "inv_page": inv_page,
         "no_photo_cars": no_photo_cars,
         "featured_cars": featured_cars,
+        "returned_cars": _cars_with_images(all_cars.filter(status="inactive")[:10]),
         "brand_dist": brand_dist,
         "status_choices": Car.STATUS_CHOICES,
     }
@@ -2401,6 +2289,7 @@ def _ctx_support(request):
     my_replies = TicketReply.objects.filter(replied_by=user).order_by("-created_at")[:10]
 
     open_tickets_page = _paginate(request, open_tickets, 20, "tp")
+    site_messages_page = _paginate(request, SiteMessage.objects.exclude(status="spam"), 10, "smp")
 
     return {
         "view": "customer_support",
@@ -2413,6 +2302,8 @@ def _ctx_support(request):
         "urgent_count": urgent_count,
         "high_count": high_count,
         "my_replies": my_replies,
+        "site_messages": site_messages_page.object_list,
+        "site_messages_page": site_messages_page,
         "priority_choices": SupportTicket.PRIORITY,
         "status_choices": SupportTicket.STATUS,
     }
@@ -2421,27 +2312,6 @@ def _ctx_support(request):
 # ─────────────────────────────────────────────────────────────
 # SHARED UTILITY: monthly revenue chart
 # ─────────────────────────────────────────────────────────────
-
-def _monthly_revenue_chart(months=6):
-    """Return labels + values for the past N months."""
-    now = _now()
-    labels = []
-    values = []
-    for i in range(months - 1, -1, -1):
-        dt = now - timedelta(days=30 * i)
-        start = dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        if i == 0:
-            end = now
-        else:
-            next_m = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
-            end = next_m
-        total = Payment.objects.filter(
-            status="success", paid_at__gte=start, paid_at__lt=end
-        ).aggregate(t=Sum("amount"))["t"] or 0
-        labels.append(start.strftime("%b %Y"))
-        values.append(float(total))
-    return {"labels": labels, "values": values}
-
 
 def _cars_with_images(queryset):
     cars = list(queryset)
@@ -2511,7 +2381,7 @@ def reject_car(request, pk):
 @login_required
 @require_POST
 def delete_car(request, pk):
-    """Admin deletes a car listing."""
+    """Admin removes a car listing, preserving historical records when needed."""
     if request.user.role not in ADMIN_ROLES:
         messages.error(request, "Only admins can delete listings.")
         return redirect("homepage:dashboard")
@@ -2529,20 +2399,29 @@ def delete_car(request, pk):
         )
         messages.success(request, f"{title} has been permanently deleted.")
         
-    except ProtectedError as e:
+    except ProtectedError:
         booking_count = car.bookings.count()
+        schedule_count = car.schedules.count()
         car.status = "inactive"
         car.is_featured = False
         car.save(update_fields=["status", "is_featured"])
-        messages.warning(
+        related_parts = []
+        if booking_count:
+            related_parts.append(f"{booking_count} booking(s)")
+        if schedule_count:
+            related_parts.append(f"{schedule_count} visit schedule(s)")
+        related_summary = " and ".join(related_parts) or "protected history"
+        messages.success(
             request,
-            f"'{title}' could not be hard-deleted because it has {booking_count} related booking(s). "
-            "It has been removed from the platform by marking it inactive."
+            f"'{title}' has been removed from the platform. Its {related_summary} were kept for records."
         )
         AuditLog.objects.create(
             user=request.user, action="updated", model_affected="Car",
             object_id=str(car.pk),
-            description=f"Archived car after delete fallback: {title} - has {booking_count} existing bookings",
+            description=(
+                f"Archived car after delete fallback: {title} - "
+                f"has {booking_count} existing bookings and {schedule_count} visit schedules"
+            ),
             ip_address=request.META.get("REMOTE_ADDR"),
         )
     
@@ -2604,42 +2483,27 @@ def return_car_to_platform(request, pk):
 
 @login_required
 @require_POST
+def inventory_return_to_market(request, pk):
+    """Inventory manager puts an inactive car back on the platform."""
+    if request.user.role not in INVENTORY_ROLES:
+        messages.error(request, "Forbidden.")
+        return redirect("homepage:dashboard")
+    car = get_object_or_404(Car, pk=pk, status="inactive")
+    car.status = "available"
+    car.save(update_fields=["status"])
+    log_audit(request.user, "updated", "Car", car.pk, f"Relisted car: {car.title}", request)
+    messages.success(request, f"{car.title} is live on the platform again.")
+    return redirect("homepage:dashboard")
+
+
+@login_required
+@require_POST
 def confirm_payment_dashboard(request, pk):
     """Accountant confirms a payment."""
     if request.user.role not in (*FINANCE_ROLES,):
         messages.error(request, "Forbidden.")
         return redirect("homepage:dashboard")
-    payment = get_object_or_404(Payment, pk=pk)
-    payment.status = "success"
-    payment.processed_by = request.user
-    payment.paid_at = timezone.now()
-    payment.save(update_fields=["status", "processed_by", "paid_at"])
-
-    # Auto-confirm booking or schedule
-    if payment.booking and payment.booking.status == "pending":
-        payment.booking.status = "confirmed"
-        payment.booking.handled_by = request.user
-        payment.booking.save(update_fields=["status", "handled_by"])
-    if payment.schedule and payment.schedule.status == "pending":
-        payment.schedule.status = "confirmed"
-        payment.schedule.fee_paid = True
-        payment.schedule.confirmed_by = request.user
-        payment.schedule.save(update_fields=["status", "fee_paid", "confirmed_by"])
-
-    _ensure_invoice_for_payment(payment, request.user, request=request)
-
-    twilio_sent = twilio_whatsapp_service.send_payment_confirmation(payment, request=request)
-    if not twilio_sent:
-        messages.warning(request, "Payment was confirmed, but the WhatsApp confirmation could not be sent. Please check the Twilio settings and WhatsApp logs.")
-
-    AuditLog.objects.create(
-        user=request.user, action="updated", model_affected="Payment",
-        object_id=str(payment.pk),
-        description=f"Confirmed payment {payment.payment_number} — {payment.amount} RWF",
-        ip_address=request.META.get("REMOTE_ADDR"),
-    )
-    messages.success(request, f"Payment {payment.payment_number} confirmed.")
-    return _redirect_after_payment_confirmation(payment, "homepage:dashboard")
+    return _confirm_or_open_desk(request, get_object_or_404(Payment, pk=pk), "homepage:dashboard")
 
 
 @login_required
@@ -2650,11 +2514,15 @@ def approve_refund(request, pk):
         messages.error(request, "Forbidden.")
         return redirect("homepage:dashboard")
     refund = get_object_or_404(Refund, pk=pk)
-    refund.status = "processed"
-    refund.approved_by = request.user
-    refund.processed_at = timezone.now()
-    refund.save(update_fields=["status", "approved_by", "processed_at"])
-    messages.success(request, f"Refund of {_format_rwf(refund.amount)} processed.")
+    try:
+        payment_services.complete_refund(
+            refund, request.user, request.POST.get("reference", "").strip()[:60],
+            request.META.get("REMOTE_ADDR"), request.build_absolute_uri("/").rstrip("/"))
+        messages.success(request, f"Refund of {_format_rwf(refund.amount)} processed.")
+    except payment_services.PaymentError as exc:
+        messages.error(request, str(exc))
+    if request.POST.get("from") == "desk":
+        return redirect("payment:desk")
     return redirect("homepage:dashboard")
 
 
@@ -2686,6 +2554,9 @@ def reply_ticket(request, pk):
         TicketReply.objects.create(ticket=ticket, replied_by=request.user, message=message_text)
         ticket.status = "in_progress"
         ticket.save(update_fields=["status"])
+        Notification.objects.create(
+            user=ticket.submitted_by, title=f"Answer to ticket {ticket.ticket_number}", message=message_text,
+            notif_type="system", link=request.build_absolute_uri(reverse("homepage:support")))
         messages.success(request, "Reply sent.")
     else:
         messages.error(request, "Reply cannot be empty.")
@@ -2758,10 +2629,8 @@ def handle_booking(request, pk):
         messages.error(request, "Forbidden.")
         return redirect("homepage:dashboard")
     booking = get_object_or_404(Booking, pk=pk)
-    booking.handled_by = request.user
-    if booking.status == "pending":
-        booking.status = "confirmed"
-    booking.save(update_fields=["handled_by", "status"])
+    booking.handled_by = request.user   # it is confirmed when finance verifies the payment
+    booking.save(update_fields=["handled_by"])
     AuditLog.objects.create(
         user=request.user, action="updated", model_affected="Booking",
         object_id=str(booking.pk),
@@ -2919,7 +2788,60 @@ def mark_notification_read(request, pk):
 
 
 @login_required
+@require_POST
+def mark_all_notifications_read(request):
+    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    return redirect("homepage:notifications_list")
+
+
+@login_required
+def support(request):
+    """A customer opens support tickets here and follows the answers."""
+    if request.method == "POST":
+        subject = request.POST.get("subject", "").strip()[:255]
+        text = request.POST.get("message", "").strip()
+        priority = request.POST.get("priority")
+        if not subject or len(text) < 10:
+            messages.error(request, "Enter a subject and a message of at least 10 characters.")
+        else:
+            ticket = SupportTicket.objects.create(
+                submitted_by=request.user, subject=subject, message=text,
+                priority=priority if priority in dict(SupportTicket.PRIORITY) else "medium")
+            link = request.build_absolute_uri(reverse("homepage:dashboard"))
+            Notification.objects.bulk_create([
+                Notification(user=u, title=f"New ticket {ticket.ticket_number}", message=subject,
+                             notif_type="system", link=link)
+                for u in User.objects.filter(role="customer_support", is_active=True)])
+            messages.success(request, f"Ticket {ticket.ticket_number} was sent. We will answer here.")
+        return redirect("homepage:support")
+    tickets = SupportTicket.objects.filter(submitted_by=request.user).prefetch_related(
+        "replies__replied_by").order_by("-created_at")
+    return render(request, "homepage/support.html", {
+        "page": _paginate(request, tickets, 10, "page"), "priorities": SupportTicket.PRIORITY})
+
+
+@login_required
+@require_POST
+def support_reply(request, pk):
+    """The customer adds to their own ticket. This opens a resolved ticket again."""
+    ticket = get_object_or_404(SupportTicket, pk=pk, submitted_by=request.user)
+    text = request.POST.get("message", "").strip()
+    if not text:
+        messages.error(request, "Reply cannot be empty.")
+    else:
+        TicketReply.objects.create(ticket=ticket, replied_by=request.user, message=text)
+        if ticket.status in ("resolved", "closed"):
+            ticket.status, ticket.resolved_at = "open", None
+            ticket.save(update_fields=["status", "resolved_at"])
+        messages.success(request, "Your reply was sent.")
+    return redirect("homepage:support")
+
+
+@login_required
 def notifications_list(request):
+    if request.headers.get("X-Requested-With") != "XMLHttpRequest":
+        page = _paginate(request, Notification.objects.filter(user=request.user), 20, "page")
+        return render(request, "homepage/notifications.html", {"page": page})
     notifs = Notification.objects.filter(user=request.user).order_by("-created_at")[:30]
     data = [
         {
@@ -2935,7 +2857,6 @@ def notifications_list(request):
     return JsonResponse({"notifications": data})
 
 
-@login_required
 def download_invoice(request, pk):
     invoice = get_object_or_404(
         Invoice.objects.select_related(
@@ -2946,7 +2867,9 @@ def download_invoice(request, pk):
         ),
         pk=pk,
     )
-    if not _can_access_invoice(request.user, invoice):
+    if not invoice.payment.customer.is_guest and not request.user.is_authenticated:
+        return redirect(f"{reverse('homepage:auth')}?next={request.path}")
+    if not invoice.payment.customer.is_guest and not _can_access_invoice(request.user, invoice):
         messages.error(request, "You do not have permission to access that invoice.")
         return redirect("homepage:profile")
 
@@ -3070,22 +2993,22 @@ def services(request):
     provinces_count = Car.objects.filter(status='available').values('province').distinct().count()
     
     stats = {
-        'total_cars': total_cars or 500,
-        'total_bookings': total_bookings or 1200,
-        'total_customers': total_customers or 800,
-        'provinces': provinces_count or 5,
+        'total_cars': total_cars,
+        'total_bookings': total_bookings,
+        'total_customers': total_customers,
+        'provinces': provinces_count,
     }
     
     # Category counts
     category_counts = {
-        'sedans': Car.objects.filter(status='available', model__icontains='sedan').count() or 42,
-        'suvs': Car.objects.filter(status='available', drive_type__in=['awd', '4wd']).count() or 85,
-        'vans': Car.objects.filter(status='available', seats__gte=7).count() or 28,
-        'hybrids': Car.objects.filter(status='available', fuel_type__in=['hybrid', 'electric']).count() or 35,
-        'luxury': Car.objects.filter(status='available', is_featured=True).count() or 18,
-        'trucks': Car.objects.filter(status='available', model__icontains='truck').count() or 22,
-        'negotiable': Car.objects.filter(status='available', is_negotiable=True).count() or 64,
-        'new': Car.objects.filter(status='available', created_at__gte=timezone.now() - timedelta(days=7)).count() or 12,
+        'sedans': Car.objects.filter(status='available', model__icontains='sedan').count(),
+        'suvs': Car.objects.filter(status='available', drive_type__in=['awd', '4wd']).count(),
+        'vans': Car.objects.filter(status='available', seats__gte=7).count(),
+        'hybrids': Car.objects.filter(status='available', fuel_type__in=['hybrid', 'electric']).count(),
+        'luxury': Car.objects.filter(status='available', is_featured=True).count(),
+        'trucks': Car.objects.filter(status='available', model__icontains='truck').count(),
+        'negotiable': Car.objects.filter(status='available', is_negotiable=True).count(),
+        'new': Car.objects.filter(status='available', created_at__gte=timezone.now() - timedelta(days=7)).count(),
     }
     
     # Get recent testimonials
@@ -3132,7 +3055,7 @@ def about_us(request):
     total_sold      = Car.objects.filter(status="sold").count()
     total_customers = CustomUser.objects.filter(role="customer", is_active=True).count()
     avg_rating_qs   = CarReview.objects.filter(is_approved=True).aggregate(avg=Avg("rating"))
-    avg_rating      = round(avg_rating_qs["avg"] or 4.8, 1)
+    avg_rating      = round(avg_rating_qs["avg"] or 0, 1)
     total_bookings  = Booking.objects.count()
  
     # ── Latest approved reviews for the testimonial wall ──
@@ -3232,7 +3155,7 @@ def contact(request):
     total_customers = CustomUser.objects.filter(role="customer", is_active=True).count()
     total_bookings = Booking.objects.count()
     avg_rating_qs = CarReview.objects.filter(is_approved=True).aggregate(avg=Avg("rating"))
-    avg_rating = round(avg_rating_qs["avg"] or 4.8, 1)
+    avg_rating = round(avg_rating_qs["avg"] or 0, 1)
     
     # Handle POST request (form submission)
     form_errors = {}
@@ -3325,7 +3248,7 @@ Message:
         {"question": "Do you offer driver training for beginners?",
          "answer": "Yes! Our certified instructors provide personalized driving lessons for new drivers. We focus on building confidence, road safety, and practical skills."},
         {"question": "What payment methods do you accept?",
-         "answer": "We accept MTN MoMo, Airtel Money, Visa/Mastercard, and bank transfers. Cash payments are also accepted at our physical office."},
+         "answer": "We accept MTN MoMo, Airtel Money, and bank transfers. Cash payments are also accepted at our physical office."},
         {"question": "Can I cancel or reschedule my booking?",
          "answer": "Yes, cancellations made 48 hours before pickup receive a full refund. Rescheduling is free up to 24 hours before your booking."},
         {"question": "Do you provide cars for long-term rental?",

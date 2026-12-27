@@ -10,13 +10,13 @@
     --white: #ffffff;
     --border: #e4e8ef;
     --text: #111827;
-    --muted: #6b7280;
-    --dim: #9ca3af;
-    --accent: #e8c84a;
-    --accent-dark: #b89a2a;
-    --accent-light: #fefce8;
+    --muted: #575f6d;
+    --dim: #5f6775;
+    --accent: #C6A15B;
+    --accent-dark: #7a5d28;
+    --accent-light: #f8f2e6;
     --green: #10b981;
-    --red: #ef4444;
+    --red: #c92a2a;
     --blue: #3b82f6;
     --blue-light: #eff6ff;
     --orange: #f97316;
@@ -52,7 +52,7 @@
   /* Hero Section */
   .contact-hero {
     background: linear-gradient(160deg, #0f172a 0%, #1e293b 45%, #0d3346 100%);
-    padding: 100px 20px 80px;
+    padding: 84px 20px 72px;
     text-align: center;
     position: relative;
     overflow: hidden;
@@ -62,7 +62,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(232,200,74,0.12), transparent 70%);
+    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(198, 161, 91,0.12), transparent 70%);
     pointer-events: none;
   }
 
@@ -82,14 +82,14 @@
     align-items: center;
     gap: 8px;
     padding: 6px 16px;
-    border: 1px solid rgba(232,200,74,0.3);
+    border: 1px solid rgba(198, 161, 91,0.3);
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.5px;
     text-transform: uppercase;
     color: var(--accent);
-    margin-bottom: 24px;
+    margin-bottom: 19px;
   }
 
   .contact-hero h1 {
@@ -98,7 +98,7 @@
     letter-spacing: 1px;
     line-height: 0.9;
     color: #fff;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 
   .contact-hero h1 span {
@@ -124,9 +124,9 @@
   .contact-grid-main {
     display: grid;
     grid-template-columns: 1fr 1.5fr;
-    gap: 40px;
-    margin-top: -40px;
-    margin-bottom: 80px;
+    gap: 22px;
+    margin-top: 16px;
+    margin-bottom: 36px;
   }
 
   /* Info Cards */
@@ -140,7 +140,7 @@
 
   .contact-info-header {
     background: linear-gradient(135deg, #0f172a, #1a2744);
-    padding: 28px 24px;
+    padding: 18px 24px;
     text-align: center;
     border-bottom: 3px solid var(--accent);
   }
@@ -159,7 +159,7 @@
   }
 
   .contact-info-cards {
-    padding: 24px;
+    padding: 19px;
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -222,7 +222,7 @@
 
   /* Social Links */
   .social-links-section {
-    padding: 20px 24px 24px;
+    padding: 16px 24px 19px;
     border-top: 1px solid var(--border);
   }
 
@@ -267,7 +267,7 @@
 
   /* Map Section */
   .map-section {
-    margin-bottom: 80px;
+    margin-bottom: 36px;
   }
 
   .map-card {
@@ -327,7 +327,7 @@
 
   /* Contact Form */
   .contact-form-section {
-    margin-bottom: 80px;
+    margin-bottom: 36px;
   }
 
   .form-card {
@@ -340,7 +340,7 @@
 
   .form-header {
     background: linear-gradient(135deg, #0f172a, #1a2744);
-    padding: 28px 32px;
+    padding: 18px 32px;
     text-align: center;
   }
 
@@ -358,18 +358,18 @@
   }
 
   .contact-form {
-    padding: 32px;
+    padding: 21px;
   }
 
   .form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    margin-bottom: 20px;
+    gap: 16px;
+    margin-bottom: 16px;
   }
 
   .form-group {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 
   .form-group.full-width {
@@ -406,7 +406,7 @@
 
   .form-control:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(232,200,74,0.1);
+    box-shadow: 0 0 0 3px rgba(198, 161, 91,0.1);
   }
 
   .form-control.error {
@@ -435,7 +435,7 @@
     width: 100%;
     padding: 14px 28px;
     border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    background: linear-gradient(135deg, #d4b475, var(--accent));
     border: none;
     font-family: 'DM Sans', sans-serif;
     font-weight: 800;
@@ -448,17 +448,17 @@
 
   .form-submit:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(232,200,74,0.3);
+    box-shadow: 0 8px 20px rgba(198, 161, 91,0.3);
   }
 
   /* FAQ Accordion */
   .faq-section {
-    margin-bottom: 80px;
+    margin-bottom: 36px;
   }
 
   .section-header {
     text-align: center;
-    margin-bottom: 48px;
+    margin-bottom: 26px;
   }
 
   .section-header .tag {
@@ -500,11 +500,11 @@
   .cta-banner {
     background: linear-gradient(130deg, #111827 60%, #1e293b);
     border-radius: 24px;
-    padding: 60px 48px;
+    padding: 27px 48px;
     text-align: center;
     position: relative;
     overflow: hidden;
-    margin-bottom: 80px;
+    margin-bottom: 36px;
   }
 
   .cta-banner::before {
@@ -514,7 +514,7 @@
     right: -60px;
     width: 260px;
     height: 260px;
-    background: radial-gradient(circle, rgba(232,200,74,0.14), transparent 65%);
+    background: radial-gradient(circle, rgba(198, 161, 91,0.14), transparent 65%);
     border-radius: 50%;
   }
 
@@ -535,7 +535,7 @@
   .cta-banner p {
     color: rgba(255,255,255,0.6);
     max-width: 500px;
-    margin: 0 auto 32px;
+    margin: 0 auto 21px;
     font-size: 15px;
     line-height: 1.7;
     position: relative;
@@ -597,7 +597,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 24px;
+    margin-bottom: 19px;
     font-weight: 600;
     font-size: 14px;
   }
@@ -620,8 +620,8 @@
     }
     .footer-grid {
       width: min(1180px, calc(100% - 32px)); margin: 0 auto;
-      padding: 60px 0 36px;
-      display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 32px;
+      padding: 27px 0 23px;
+      display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 21px;
     }
     .footer-brand { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 3px; color: var(--accent); margin-bottom: 12px; }
     .footer p, .footer li { color: rgba(255,255,255,0.6); font-size: 13px; line-height: 1.9; }
@@ -640,7 +640,7 @@
     .socials a:hover { border-color: var(--accent); color: var(--accent); }
     .copyright {
       width: min(1180px, calc(100% - 32px)); margin: 0 auto;
-      padding: 18px 0 32px; border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 18px 0 21px; border-top: 1px solid rgba(255,255,255,0.08);
       color: rgba(255,255,255,0.4); font-size: 12px; font-family: 'DM Mono', monospace;
     }
     
@@ -648,13 +648,13 @@
   @media (max-width: 1024px) {
     .contact-grid-main {
       grid-template-columns: 1fr;
-      gap: 32px;
+      gap: 21px;
     }
     .faq-grid {
       grid-template-columns: 1fr;
     }
     .cta-banner {
-      padding: 40px 24px;
+      padding: 22px 24px;
     }
   }
 
@@ -664,13 +664,13 @@
       gap: 0;
     }
     .contact-hero {
-      padding: 80px 20px 60px;
+      padding: 84px 20px 68px;
     }
     .contact-info-cards {
       padding: 16px;
     }
     .contact-form {
-      padding: 24px;
+      padding: 19px;
     }
     .map-card iframe {
       height: 280px;
@@ -775,11 +775,11 @@
       <div class="social-links-section">
         <h4><i class="fas fa-share-alt"></i> Connect With Us</h4>
         <div class="social-icons">
-          <a href="{{ site.facebook_url|default:'#' }}" class="social-icon-link" target="_blank"><i class="fab fa-facebook-f"></i> Facebook</a>
-          <a href="{{ site.instagram_url|default:'#' }}" class="social-icon-link" target="_blank"><i class="fab fa-instagram"></i> Instagram</a>
-          <a href="https://wa.me/{{ site.whatsapp_number|default:'250788123456' }}" class="social-icon-link" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp</a>
-          <a href="{{ site.twitter_url|default:'#' }}" class="social-icon-link" target="_blank"><i class="fab fa-twitter"></i> Twitter</a>
-          <a href="{{ site.linkedin_url|default:'#' }}" class="social-icon-link" target="_blank"><i class="fab fa-linkedin-in"></i> LinkedIn</a>
+          <a href="{{ site.facebook_url|default:'#' }}" class="social-icon-link" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+          <a href="{{ site.instagram_url|default:'#' }}" class="social-icon-link" target="_blank" aria-label="Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+          <a href="https://wa.me/{{ site.whatsapp_number|default:'250788123456' }}" class="social-icon-link" target="_blank" aria-label="WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
+          <a href="{{ site.twitter_url|default:'#' }}" class="social-icon-link" target="_blank" aria-label="Twitter"><i class="fab fa-twitter" aria-hidden="true"></i></a>
+          <a href="{{ site.linkedin_url|default:'#' }}" class="social-icon-link" target="_blank" aria-label="LinkedIn"><i class="fab fa-linkedin-in" aria-hidden="true"></i></a>
         </div>
       </div>
     </div>

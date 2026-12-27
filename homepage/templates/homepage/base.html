@@ -10,12 +10,30 @@
 <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/oncall_logo-32x32.png' %}">
 <link rel="apple-touch-icon" href="{% static 'images/favicon.png' %}">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'vendor/fonts-base.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/fa/css/all.min.css' %}">
+  <script>
+    // A photo whose file is missing shows a plain box instead of a broken picture.
+    document.addEventListener("error", function (e) {
+      if (e.target.tagName !== "IMG") return;
+      if (!e.target.dataset.retried) { // one more try, in case the connection dropped
+        e.target.dataset.retried = "1";
+        const again = e.target.src;
+        setTimeout(function () { e.target.src = again; }, 800);
+      } else if (!e.target.dataset.missing) {
+        e.target.dataset.missing = "1";
+        e.target.alt = "Photo not available";
+        e.target.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><rect width="160" height="100" fill="#2a2a2f"/><text x="80" y="54" fill="#e6e6ea" font-family="Arial" font-size="12" text-anchor="middle">No photo</text></svg>');
+      }
+    }, true);
+  </script>
+  <meta name="csrf-token" content="{{ csrf_token }}">{# sets the cookie the booking forms need #}
   {% block extra_css %}{% endblock %}
   <style>
     .topbar {
+      /* The bar is always dark, so it does not use the colours of the page below it. */
+      --text: #f0ede8; --text-muted: #a5a5b0; --card-bg: #141416; --black: #0a0a0a;
+      --border: #222226; --border-light: #2a2a2f; --accent: #C6A15B; --red: #ff6b6b;
       position: fixed; top: 0; left: 0; right: 0; z-index: 100;
       background: rgba(10,10,10,0.92);
       backdrop-filter: blur(20px);
@@ -28,13 +46,13 @@
     .topbar-logo {
       font-family: 'Bebas Neue', sans-serif;
       font-size: 22px; letter-spacing: 3px;
-      color: var(--accent, #e8c84a); text-decoration: none;
+      color: var(--accent, #C6A15B); text-decoration: none;
       display: flex; align-items: center; gap: 10px;
       min-width: 200px;
     }
     .topbar-logo .logo-dot {
       display: inline-block; width: 8px; height: 8px;
-      background: var(--accent, #e8c84a); border-radius: 50%;
+      background: var(--accent, #C6A15B); border-radius: 50%;
       animation: pulse-dot 2s ease-in-out infinite;
     }
     @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
@@ -74,10 +92,10 @@
       font: inherit; font-size: 13px; font-weight: 600;
       transition: border-color 0.2s;
     }
-    .account-btn:hover { border-color: rgba(232,200,74,0.3); }
+    .account-btn:hover { border-color: rgba(198, 161, 91,0.3); }
     .account-avatar {
       width: 28px; height: 28px; border-radius: 6px; overflow: hidden;
-      background: linear-gradient(135deg, var(--teal, #15a3a3), var(--orange, #ff7a18));
+      background: #0b6e6e;
       display: flex; align-items: center; justify-content: center;
       color: #fff; font-weight: 700; font-size: 12px; flex-shrink: 0;
     }
@@ -99,11 +117,11 @@
       padding: 10px 11px 12px; border-bottom: 1px solid var(--border, #222226); margin-bottom: 4px;
     }
     .account-summary strong { display: block; font-size: 13px; color: var(--text, #f0ede8); }
-    .account-summary span { display: block; color: var(--text-muted, #7a7a85); font-size: 11px; margin-top: 2px; font-family: 'DM Mono', monospace; }
+    .account-summary span { display: block; color: var(--text-muted, #a5a5b0); font-size: 11px; margin-top: 2px; font-family: 'DM Mono', monospace; }
     .account-menu a {
       display: flex; align-items: center; width: 100%; min-height: 36px;
       padding: 0 11px; border-radius: 6px;
-      color: var(--text-muted, #7a7a85); font-size: 13px; font-weight: 500;
+      color: var(--text-muted, #a5a5b0); font-size: 13px; font-weight: 500;
       transition: background 0.15s, color 0.15s;
     }
     .account-menu a:hover { background: rgba(255,255,255,0.04); color: var(--text, #f0ede8); }
@@ -118,7 +136,7 @@
       background: var(--card-bg, #141416); color: white;
       position: relative;
     }
-    .notif-btn:hover { border-color: rgba(232,200,74,0.3); }
+    .notif-btn:hover { border-color: rgba(198, 161, 91,0.3); }
     .notif-count {
       position: absolute; top: -5px; right: -5px;
       min-width: 18px; height: 18px; border-radius: 999px;
@@ -146,19 +164,19 @@
       margin-bottom: 6px;
     }
     .notif-head strong { font-size: 13px; }
-    .notif-head span { color: var(--text-muted, #7a7a85); font-size: 11px; }
+    .notif-head span { color: var(--text-muted, #a5a5b0); font-size: 11px; }
     .notif-item {
       display: block; padding: 10px 10px; border-radius: 8px;
-      color: var(--text-muted, #7a7a85); border: 1px solid transparent;
+      color: var(--text-muted, #a5a5b0); border: 1px solid transparent;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
-    .notif-item:hover { background: rgba(255,255,255,0.04); color: var(--text, #f0ede8); border-color: rgba(232,200,74,0.14); }
-    .notif-item.unread { background: rgba(232,200,74,0.08); color: var(--text, #f0ede8); }
+    .notif-item:hover { background: rgba(255,255,255,0.04); color: var(--text, #f0ede8); border-color: rgba(198, 161, 91,0.14); }
+    .notif-item.unread { background: rgba(198, 161, 91,0.08); color: var(--text, #f0ede8); }
     .notif-item-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; }
     .notif-item-body { margin-top: 3px; font-size: 12px; line-height: 1.45; color: inherit; opacity: 0.85; }
-    .notif-item-meta { margin-top: 6px; font-size: 10px; color: var(--text-muted, #7a7a85); display: flex; justify-content: space-between; gap: 8px; }
+    .notif-item-meta { margin-top: 6px; font-size: 10px; color: var(--text-muted, #a5a5b0); display: flex; justify-content: space-between; gap: 8px; }
     .notif-empty {
-      padding: 18px 10px; color: var(--text-muted, #7a7a85);
+      padding: 18px 10px; color: var(--text-muted, #a5a5b0);
       font-size: 13px; text-align: center;
     }
 
@@ -170,7 +188,7 @@
       background: #141416; color: #f0ede8;
       cursor: pointer;
     }
-    .search-btn:hover { border-color: rgba(232,200,74,0.3); }
+    .search-btn:hover { border-color: rgba(198, 161, 91,0.3); }
     .search-panel {
       position: fixed; left: 0; right: 0; top: 64px; z-index: 115;
       display: none; padding: 14px 16px 0;
@@ -201,7 +219,7 @@
       font: inherit;
       outline: none;
     }
-    .search-head input::placeholder { color: #7a7a85; }
+    .search-head input::placeholder { color: #a5a5b0; }
     .search-close {
       width: 42px; height: 42px; border-radius: 12px;
       border: 1px solid rgba(255,255,255,0.08);
@@ -215,14 +233,14 @@
     }
     .search-empty {
       padding: 18px 12px;
-      color: #7a7a85;
+      color: #a5a5b0;
       font-size: 13px;
       text-align: center;
     }
     .search-group + .search-group { margin-top: 14px; }
     .search-group-title {
       padding: 0 4px 8px;
-      color: #7a7a85;
+      color: #a5a5b0;
       text-transform: uppercase;
       letter-spacing: 1px;
       font-size: 10px;
@@ -244,15 +262,15 @@
       text-decoration: none; color: inherit;
     }
     .search-item:hover {
-      border-color: rgba(232,200,74,0.15);
+      border-color: rgba(198, 161, 91,0.15);
       background: rgba(255,255,255,0.04);
     }
     .search-thumb {
       width: 52px; height: 52px; border-radius: 12px; overflow: hidden;
-      background: linear-gradient(135deg, rgba(232,200,74,0.18), rgba(255,255,255,0.05));
+      background: linear-gradient(135deg, rgba(198, 161, 91,0.18), rgba(255,255,255,0.05));
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
-      color: #e8c84a;
+      color: #C6A15B;
       font-weight: 800;
     }
     .search-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -262,7 +280,7 @@
       font-size: 14px; font-weight: 700; color: white;
     }
     .search-subline {
-      margin-top: 4px; color: var(--text-muted, #7a7a85);
+      margin-top: 4px; color: var(--text-muted, #a5a5b0);
       font-size: 12px; line-height: 1.45;
     }
     .search-actions {
@@ -277,14 +295,14 @@
       color: #f0ede8; background: rgba(255,255,255,0.03);
       font-size: 12px; font-weight: 600; text-decoration: none;
     }
-    .search-action:hover { border-color: rgba(232,200,74,0.35); }
+    .search-action:hover { border-color: rgba(198, 161, 91,0.35); }
     .search-badge {
       display: inline-flex; align-items: center; justify-content: center;
       min-height: 22px; padding: 0 9px;
       border-radius: 999px;
-      background: rgba(232,200,74,0.12);
-      border: 1px solid rgba(232,200,74,0.18);
-      color: #e8c84a;
+      background: rgba(198, 161, 91,0.12);
+      border: 1px solid rgba(198, 161, 91,0.18);
+      color: #C6A15B;
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
@@ -297,12 +315,12 @@
 
     .topbar-right { display: flex; align-items: center; gap: 10px; }
     .btn-signin {
-      background: var(--accent, #e8c84a); color: var(--black, #0a0a0a) !important;
+      background: var(--accent, #C6A15B); color: var(--black, #0a0a0a) !important;
       padding: 8px 18px; border-radius: 6px;
       font-weight: 700 !important; font-size: 13px;
       transition: background 0.2s, transform 0.1s;
     }
-    .btn-signin:hover { background: #f0d050; transform: translateY(-1px); }
+    .btn-signin:hover { background: #d4b475; transform: translateY(-1px); }
 
     .menu-toggle {
       display: none; width: 40px; height: 40px;
@@ -393,6 +411,7 @@
           {% empty %}
             <div class="notif-empty">No notifications yet.</div>
           {% endfor %}
+          <a class="notif-item" href="{% url 'homepage:notifications_list' %}" style="text-align:center;font-weight:700">See all notifications</a>
         </div>
       </li>
       <li class="account-nav" id="accountNav">
@@ -413,6 +432,7 @@
             <span>{{ request.user.get_role_display }}</span>
           </div>
           <a href="{% url 'homepage:profile' %}" role="menuitem">My Profile</a>
+          {% if request.user.role == "customer" %}<a href="{% url 'homepage:support' %}" role="menuitem">Support</a>{% endif %}
           {% if request.user.role != "customer" %}
             <a href="{% url 'homepage:dashboard' %}" role="menuitem">Dashboard</a>
           {% endif %}
@@ -456,6 +476,7 @@
 {% block content %}{% endblock %}
 
 <script>
+(function () { // private names, so a page script can never stop the search or the menus
   const menuToggle = document.getElementById('menuToggle');
   const navLinks = document.getElementById('navLinks');
   menuToggle?.addEventListener('click', () => navLinks?.classList.toggle('open'));
@@ -633,6 +654,7 @@
       }
     });
   }
+})();
 </script>
 {% block extra_js %}{% endblock %}
 </body>

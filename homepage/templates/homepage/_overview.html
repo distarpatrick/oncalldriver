@@ -1,0 +1,69 @@
+{% load humanize %}
+<div class="ov-bar">
+  <div class="seg" role="group" aria-label="Period">
+    {% for days, label in ov.periods %}<button type="button" data-days="{{ days }}" aria-pressed="{% if days == ov.days %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}
+  </div>
+  <span class="ov-live"><i class="fas fa-circle" aria-hidden="true"></i> Updated {{ ov.updated|date:"H:i" }}</span>
+</div>
+
+<div class="ov-kpis">
+  {% for m in ov.metrics %}
+  <button type="button" class="ov-kpi" data-metric="{{ m.key }}" aria-pressed="false" title="Show on the chart">
+    <span class="ov-kpi-top"><i class="fas {{ m.icon }}" aria-hidden="true"></i>{{ m.label }}</span>
+    <strong>{{ m.total_text }}</strong>
+    <span class="ov-kpi-sub"><span class="trend {{ m.change.way }}">{% if m.change.way != "flat" %}<i class="fas fa-arrow-{{ m.change.way }}" aria-hidden="true"></i>{% endif %} {{ m.change.text }}</span> before: {{ m.before_text }}</span>
+  </button>
+  {% endfor %}
+</div>
+
+<div class="ov-grid">
+  <section class="panel ov-main" aria-label="Trend">
+    <div class="panel-head"><span class="panel-title" id="ovChartTitle"></span><button type="button" class="btn btn-ghost btn-xs" id="ovTableBtn" aria-expanded="false">Show as table</button></div>
+    <div class="ov-chart" id="ovChartBox"><canvas id="ovChart" role="img" aria-label="Trend chart"></canvas><span class="none-yet" id="ovNone" hidden>Nothing recorded in this period</span></div>
+    <div class="ov-table tbl-wrap" id="ovTable" hidden></div>
+    {{ ov.chart|json_script:"ovData" }}
+  </section>
+
+  <section class="panel" aria-label="To do">
+    <div class="panel-head"><span class="panel-title">Needs your attention</span><span class="panel-count">{{ ov.todo|length }}</span></div>
+    {% for t in ov.todo %}
+    <a class="todo {{ t.level }}" href="{{ t.url }}"><i class="fas {{ t.icon }}" aria-hidden="true"></i>
+      <span><strong>{{ t.title }}</strong><small>{{ t.note }}</small></span><b>{{ t.n }}</b></a>
+    {% empty %}<div class="empty"><i class="fas fa-circle-check" aria-hidden="true"></i> Nothing is waiting for you.</div>{% endfor %}
+  </section>
+</div>
+
+<div class="ov-grid even">
+  {% if ov.journey %}
+  <section class="panel" aria-label="From view to sale">
+    <div class="panel-head"><span class="panel-title">From view to sale</span></div>
+    {% for s in ov.journey %}<div class="step"><span>{{ s.label }}</span><div class="step-bar"><i style="width:{{ s.width }}%"></i></div><b>{{ s.n|intcomma }}</b></div>{% endfor %}
+  </section>
+  {% endif %}
+  {% if ov.tips %}
+  <section class="panel" aria-label="Smart tips">
+    <div class="panel-head"><span class="panel-title">Smart tips</span></div>
+    {% for t in ov.tips %}<div class="tip"><i class="fas {{ t.icon }}" aria-hidden="true"></i><span>{{ t.text }}{% if t.url %} <a href="{{ t.url }}">Open</a>{% endif %}</span></div>{% endfor %}
+  </section>
+  {% endif %}
+  {% if ov.quality %}
+  <section class="panel" aria-label="Listings to improve">
+    <div class="panel-head"><span class="panel-title">Listings to improve</span></div>
+    {% for q in ov.quality %}<a class="qual" href="{% url 'homepage:car_detail' q.car.pk %}"><b class="score {{ q.level }}" title="Quality out of 100">{{ q.score }}</b>
+      <span><strong>{{ q.car.title|truncatechars:46 }}</strong><small>{{ q.fixes|join:" · " }}</small></span></a>{% endfor %}
+  </section>
+  {% endif %}
+</div>
+
+{% if ov.agenda %}
+<section class="panel gap-b" id="visits" aria-label="Visits, next 7 days">
+  <div class="panel-head"><span class="panel-title">Visits, next 7 days</span></div>
+  <div class="week">
+    {% for d in ov.agenda %}
+    <div class="day{% if forloop.first %} today{% endif %}"><div class="day-name">{% if forloop.first %}Today{% else %}{{ d.date|date:"D" }}{% endif %} <b>{{ d.date|date:"j M" }}</b></div>
+      {% for v in d.visits %}<a class="visit" href="{% url 'homepage:schedule_detail' v.pk %}"><strong>{{ v.visit_time|time:"H:i" }}</strong> {{ v.customer.full_name|truncatechars:18 }}<small>{{ v.car.title|truncatechars:24 }}</small><small>{{ v.get_status_display }}{% if not v.fee_paid and v.scheduling_fee %}, fee not paid{% endif %}</small></a>
+      {% empty %}<span class="free">No visits</span>{% endfor %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

@@ -91,6 +91,15 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return f"{self.full_name} ({self.role})"
 
+    @property
+    def is_guest(self):
+        """Booked without an account. Nobody can sign in as a guest."""
+        return self.email.endswith("@guest.invalid")
+
+    @property
+    def contact_email(self):
+        return "Guest, no account" if self.is_guest else self.email
+
     # Role helpers
     @property
     def is_admin(self):         return self.role in ('super_admin', 'admin')
@@ -557,15 +566,43 @@ class Payment(models.Model):
     transaction_id  = models.CharField(max_length=200, blank=True, help_text="Transaction ID from MTN/Flutterwave/Bank")
     receipt_image   = models.ImageField(upload_to='payments/receipts/', blank=True, null=True, help_text="Screenshot or receipt image for manual payments")
     status          = models.CharField(max_length=10, choices=PAYMENT_STATUS, default='pending')
+    # Verification by matching transaction IDs (rules are in payment/services.py)
+    sent_at           = models.DateTimeField(null=True, blank=True, help_text="Customer pressed 'I have sent the money'")
+    submit_allowed_at = models.DateTimeField(null=True, blank=True, help_text="End of the waiting time")
+    submit_attempts   = models.PositiveSmallIntegerField(default=0)
     failure_reason  = models.TextField(blank=True)
     paid_at         = models.DateTimeField(null=True, blank=True)
     created_at      = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['payment_method', 'transaction_id'],
+                condition=~models.Q(transaction_id='') & models.Q(status__in=['pending', 'success', 'refunded']),
+                name='transaction_id_used_once'),
+        ]
 
     def __str__(self):
         return f"Payment {self.payment_number} — {self.amount} RWF ({self.status})"
+
+    STAGE_LABELS = {
+        'to_pay': 'Not paid yet', 'sent': 'Money sent', 'checking': 'Awaiting verification',
+        'success': 'Verified', 'failed': 'Not verified', 'refunded': 'Refunded',
+    }
+
+    @property
+    def stage(self):
+        """Where a payment is between 'pending' and its result."""
+        if self.status != 'pending':
+            return self.status
+        if self.transaction_id:
+            return 'checking'
+        return 'sent' if self.sent_at else 'to_pay'
+
+    @property
+    def stage_label(self):
+        return self.STAGE_LABELS[self.stage]
 
     def save(self, *args, **kwargs):
         if not self.payment_number:
@@ -690,6 +727,10 @@ class SiteSettings(models.Model):
     payment_mtn_code     = models.CharField(max_length=25, blank=True, default='1159490')
     payment_account      = models.CharField(max_length=50, blank=True, default='123456789')
     payment_account_name = models.CharField(max_length=100, blank=True, default='OnCall Driver')
+    payment_bank_name    = models.CharField(max_length=60, blank=True, default='', help_text="Bank that holds the payment account")
+    payment_airtel_code  = models.CharField(max_length=25, blank=True, default='')
+    payment_wait_minutes = models.PositiveSmallIntegerField(default=3, validators=[MaxValueValidator(60)],
+                                                            help_text="Minutes a customer waits before entering a transaction ID")
 
     # Business rules
     default_scheduling_fee = models.DecimalField(max_digits=10, decimal_places=2, default=5000,

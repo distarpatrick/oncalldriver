@@ -17,10 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic import RedirectView
 from django.urls import include, path
 
 urlpatterns = [
+    path('payments/', include('payment.urls')),
     path('', include('homepage.urls')),
+    path('accounts/login/', RedirectView.as_view(pattern_name='homepage:auth', query_string=True)),
     # Django built-in auth views (password reset, login/out helpers)
     path('accounts/', include('django.contrib.auth.urls')),
     path('admin/', admin.site.urls),
